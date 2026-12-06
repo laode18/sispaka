@@ -1,0 +1,62 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-ivory text-text-primary font-body antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading text-text-primary;
+  }
+}
+
+/* Smooth Scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Elegant Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  @apply bg-ivory;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-sage rounded-full;
+}
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-forest;
+}
+
+/* Leaflet Map Customization */
+.leaflet-container {
+  @apply rounded-2xl shadow-soft z-0;
+}
+.leaflet-popup-content-wrapper {
+  @apply rounded-xl shadow-soft border border-softgray;
+}
+.leaflet-popup-tip {
+  @apply bg-white;
+}
+
+/* Reset style default Leaflet divIcon agar marker bulat bersih */
+.sispata-marker {
+  background: transparent;
+  border: none;
+}
+
+/* Reset style default Leaflet divIcon untuk monitoring */
+.sispata-monitor-marker,
+.sispata-current-marker {
+  background: transparent;
+  border: none;
+}
