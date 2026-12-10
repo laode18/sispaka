@@ -4,6 +4,9 @@ from sqlalchemy.orm import Session
 from typing import Optional
 import os
 
+from pathlib import Path
+from app.utils.storage import get_upload_dir
+
 from app.core.database import get_db
 from app.core.security import get_current_user
 from app.models.database_models import DestinationQRCode, Destination, User
@@ -62,14 +65,18 @@ def generate_qr(
     db.refresh(new_qr)
     
     # 5. Generate file PNG
-    qr_folder = os.path.join(settings.UPLOAD_DIR, "qrcodes")
-    os.makedirs(qr_folder, exist_ok=True)
-    
-    file_path = os.path.join(qr_folder, f"{qr_string}.png")
-    save_qr_code_to_file(qr_string, file_path)
+    qr_folder = get_upload_dir() / "qrcodes"
+    qr_folder.mkdir(parents=True, exist_ok=True)
+
+    file_path = qr_folder / f"{qr_string}.png"
+    save_qr_code_to_file(qr_string, str(file_path))
     
     # 6. Update path di database
-    new_qr.qr_image_path = f"/{settings.UPLOAD_DIR}/qrcodes/{qr_string}.png"
+    url_prefix = Path(settings.UPLOAD_DIR).name
+
+    new_qr.qr_image_path = (
+        f"/{url_prefix}/qrcodes/{qr_string}.png"
+    )
     db.commit()
     db.refresh(new_qr)
     

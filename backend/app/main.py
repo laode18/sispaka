@@ -5,6 +5,8 @@ from fastapi.openapi.utils import get_openapi
 import os
 import datetime
 from pathlib import Path 
+import shutil
+from app.utils.storage import get_upload_dir
 
 # 1. Import config settings (Objek konfigurasi)
 from app.core.config import settings as app_settings
@@ -34,14 +36,34 @@ from app.api.v1 import settings as settings_router
 # ============================================
 Base.metadata.create_all(bind=engine)
 
-# ============================================
-# INIT UPLOAD FOLDER (Lebih Aman dengan Pathlib)
-# ============================================
-UPLOAD_DIR_ABSOLUTE = Path(app_settings.UPLOAD_DIR).resolve()
 
-os.makedirs(UPLOAD_DIR_ABSOLUTE, exist_ok=True)
-os.makedirs(UPLOAD_DIR_ABSOLUTE / "destinations", exist_ok=True)
-os.makedirs(UPLOAD_DIR_ABSOLUTE / "galleries", exist_ok=True)
+# ============================================
+# INIT UPLOAD FOLDER (LOCAL & VERCEL)
+# ============================================
+
+UPLOAD_DIR_ABSOLUTE = get_upload_dir()
+
+# Salin aset bawaan deployment ke direktori sementara Vercel
+if os.getenv("VERCEL") == "1":
+    BUNDLED_UPLOAD_DIR = (
+        Path(__file__).resolve().parents[1]
+        / Path(app_settings.UPLOAD_DIR).name
+    )
+
+    if BUNDLED_UPLOAD_DIR.exists():
+        shutil.copytree(
+            BUNDLED_UPLOAD_DIR,
+            UPLOAD_DIR_ABSOLUTE,
+            dirs_exist_ok=True
+        )
+
+# Buat direktori yang diperlukan
+for folder in ("", "destinations", "galleries", "qrcodes"):
+    (UPLOAD_DIR_ABSOLUTE / folder).mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
 
 # ============================================
 # APP INITIALIZATION
@@ -85,7 +107,13 @@ app.add_middleware(
 # ============================================
 # STATIC FILES (untuk upload gambar)
 # ============================================
-app.mount(f"/{app_settings.UPLOAD_DIR}", StaticFiles(directory=str(UPLOAD_DIR_ABSOLUTE)), name="uploads")
+UPLOAD_URL_PREFIX = Path(app_settings.UPLOAD_DIR).name
+
+app.mount(
+    f"/{UPLOAD_URL_PREFIX}",
+    StaticFiles(directory=str(UPLOAD_DIR_ABSOLUTE)),
+    name="uploads"
+)
 
 # ============================================
 # INCLUDE ROUTERS
