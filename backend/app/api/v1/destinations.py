@@ -47,18 +47,24 @@ def get_all_destinations(
     summary="🌐 Lihat rekomendasi destinasi terbaik berdasarkan algoritma (Publik)"
 )
 def get_top_recommendations(db: Session = Depends(get_db)):
-    # ... (kode rekomendasi tetap sama seperti sebelumnya) ...
+    """
+    Mengurutkan destinasi berdasarkan algoritma rekomendasi:
+    Score = (Rating Norm * 0.4) + (Kunjungan Norm * 0.3) + (Durasi Norm * 0.3)
+    """
+    # 1. Subquery untuk statistik aktivitas (kunjungan & durasi)
     activity_stats = db.query(
         VisitorActivity.destination_id,
         func.count(VisitorActivity.id).label('visit_count'),
         func.avg(VisitorActivity.duration_minutes).label('avg_duration')
     ).group_by(VisitorActivity.destination_id).subquery()
 
+    # 2. Subquery untuk statistik rating
     feedback_stats = db.query(
         VisitorFeedback.destination_id,
         func.avg(VisitorFeedback.rating).label('avg_rating')
     ).group_by(VisitorFeedback.destination_id).subquery()
 
+    # 3. Query utama: Join Destination dengan statistik
     results = db.query(
         Destination,
         func.coalesce(activity_stats.c.visit_count, 0).label('visit_count'),
@@ -70,15 +76,26 @@ def get_top_recommendations(db: Session = Depends(get_db)):
         feedback_stats, Destination.id == feedback_stats.c.destination_id
     ).filter(Destination.status == 'active').all()
 
-    max_visits = max([r.visit_count for r in results]) or 1
-    max_duration = max([r.avg_duration for r in results]) or 1
+    if not results:
+        return []
+
+    # 4. Cari nilai maksimal untuk normalisasi (Konversi ke float agar aman)
+    max_visits = max([float(r.visit_count) for r in results]) or 1.0
+    max_duration = max([float(r.avg_duration) for r in results]) or 1.0
 
     scored_results = []
     for r in results:
-        norm_rating = (r.avg_rating / 5.0) * 100
-        norm_visits = (r.visit_count / max_visits) * 100
-        norm_duration = (r.avg_duration / max_duration) * 100
+        # Konversi eksplisit ke float untuk mencegah TypeError (Decimal / float)
+        visit_count = float(r.visit_count) if r.visit_count is not None else 0.0
+        avg_duration = float(r.avg_duration) if r.avg_duration is not None else 0.0
+        avg_rating = float(r.avg_rating) if r.avg_rating is not None else 0.0
+
+        # Normalisasi ke skala 0-100
+        norm_rating = (avg_rating / 5.0) * 100
+        norm_visits = (visit_count / max_visits) * 100
+        norm_duration = (avg_duration / max_duration) * 100
         
+        # Hitung Skor Akhir dengan Bobot
         score = (norm_rating * 0.4) + (norm_visits * 0.3) + (norm_duration * 0.3)
         
         scored_results.append({
@@ -87,13 +104,14 @@ def get_top_recommendations(db: Session = Depends(get_db)):
             "description": r.Destination.description,
             "image_url": r.Destination.image_url,
             "estimated_duration": r.Destination.estimated_duration,
-            "visit_count": int(r.visit_count),
-            "avg_duration": round(r.avg_duration, 1) if r.avg_duration else 0,
-            "avg_rating": round(r.avg_rating, 1) if r.avg_rating else 0.0,
+            "visit_count": int(visit_count),
+            "avg_rating": round(avg_rating, 1),
             "recommendation_score": round(score, 1)
         })
     
+    # 5. Urutkan berdasarkan skor tertinggi dan ambil Top 3
     scored_results.sort(key=lambda x: x["recommendation_score"], reverse=True)
+    
     return scored_results[:3]
 
 

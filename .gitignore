@@ -1,0 +1,145 @@
+# ==========================================
+# 1. ENVIRONMENT VARIABLES (SENSITIVE DATA)
+# ==========================================
+# Jangan pernah commit file yang berisi password, API key, atau secret
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+
+# ==========================================
+# 2. PYTHON / BACKEND
+# ==========================================
+# Virtual environment
+venv/
+.venv/
+backend/venv/
+backend/.venv/
+ENV/
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# Testing & coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# mypy
+.mypy_cache/
+
+# ==========================================
+# 3. NODE.JS / FRONTEND
+# ==========================================
+# Dependencies
+node_modules/
+frontend/node_modules/
+
+# Build output
+dist/
+frontend/dist/
+build/
+
+# Vite cache
+.vite/
+frontend/.vite/
+
+# ==========================================
+# 4. AI / MACHINE LEARNING MODELS (PENTING!)
+# ==========================================
+# File model ML berukuran besar, tidak perlu di-commit
+# (Akan di-generate ulang saat training pertama kali)
+backend/app/ai/*.pkl
+backend/app/ai/model_kunjungan.pkl
+backend/app/ai/weather_mapping.pkl
+backend/app/ai/model_metrics.pkl
+
+# ==========================================
+# 5. UPLOAD FILES (USER GENERATED CONTENT)
+# ==========================================
+# File yang diupload user (gambar destinasi, galeri, QR code)
+# Tidak perlu di-commit karena bersifat dinamis
+backend/uploads/
+uploads/
+
+# ==========================================
+# 6. IDE & EDITOR
+# ==========================================
+# VS Code
+.vscode/
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# JetBrains (PyCharm, WebStorm, dll)
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Vim
+*.swp
+*.swo
+*~
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# ==========================================
+# 7. OPERATING SYSTEM FILES
+# ==========================================
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+._*
+.Spotlight-V100
+.Trashes
+
+# Linux
+*~
+
+# ==========================================
+# 8. LOGS & TEMPORARY FILES
+# ==========================================
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ==========================================
+# 9. DATABASE FILES (LOCAL)
+# ==========================================
+# File database lokal (jika menggunakan SQLite untuk testing)
+*.db
+*.sqlite
+*.sqlite3
+
+# ==========================================
+# 10. MISC
+# ==========================================
+# Backup files
+*.bak
+*.backup
+*.tmp
+
+# Jupyter Notebook
+.ipynb_checkpoints/
