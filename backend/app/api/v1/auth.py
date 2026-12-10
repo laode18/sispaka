@@ -1,3 +1,5 @@
+import token
+
 import bcrypt
 import secrets
 from typing import Optional
@@ -144,7 +146,7 @@ def forgot_password(
     db.add(new_reset)
     db.commit()
 
-    frontend_url = "http://localhost:5173" 
+    frontend_url = settings.FRONTEND_URL.rstrip("/")
     reset_link = f"{frontend_url}/admin/reset-password?token={token}"
 
     background_tasks.add_task(

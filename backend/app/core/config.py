@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     MAIL_STARTTLS: bool = True
     MAIL_SSL_TLS: bool = False
     MAIL_CONSOLE_MODE: bool = True
+    FRONTEND_URL: str = "http://localhost:5173"
 
     class Config:
         env_file = ".env"
