@@ -96,7 +96,7 @@ const AdminLogin = () => {
               Portal Pengelola Resmi
             </div>
 
-            <h2 className="font-heading text-4xl font-bold leading-tight mb-4">
+            <h2 className="font-heading text-4xl text-sand font-bold leading-tight mb-4">
               Kelola Kawasan <br />
               <span className="text-sand">Cagar Budaya</span> dengan Cerdas
             </h2>
