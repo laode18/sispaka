@@ -1,19 +1,21 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:8000"
+).replace(/\/+$/, "");
 
 export const getFullImageUrl = (url) => {
   if (!url) {
-    return `https://picsum.photos/800/600?random=${Math.floor(Math.random() * 10000)}`;
+    return "/placeholder-image.png";
   }
 
-  if (url.startsWith("http://") || url.startsWith("https://")) {
+  // URL eksternal atau URL absolut
+  if (/^https?:\/\//i.test(url)) {
     return url;
   }
 
-  if (url.startsWith("/uploads")) {
-    return `${API_BASE_URL}${url}`;
-  }
+  // Path relatif menjadi path absolut
+  const normalizedPath = url.startsWith("/") ? url : `/uploads/${url}`;
 
-  return `${API_BASE_URL}/uploads/${url}`;
+  return `${API_BASE_URL}${normalizedPath}`;
 };
 
 export const formatIndonesianDate = (dateStr, options = {}) => {
