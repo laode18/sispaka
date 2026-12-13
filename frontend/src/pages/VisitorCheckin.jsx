@@ -14,8 +14,12 @@ import {
 import { toast } from "react-toastify";
 import { visitorAPI } from "../services/api";
 import VisitorTrackingMap from "../components/VisitorTrackingMap";
+import { useAppSettings } from "../context/AppSettingsContext";
+import { t } from "../locales/translations";
 
 const VisitorCheckin = () => {
+  const { language } = useAppSettings();
+
   const [manualMode, setManualMode] = useState(false);
   const [manualCode, setManualCode] = useState("");
   const [processing, setProcessing] = useState(false);
@@ -24,11 +28,9 @@ const VisitorCheckin = () => {
   const html5QrCodeRef = useRef(null);
   const navigate = useNavigate();
 
-  // State untuk data perjalanan
   const [sessionData, setSessionData] = useState(null);
   const [scannedLocations, setScannedLocations] = useState([]);
 
-  // State untuk Modal Ulasan
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState("");
@@ -70,11 +72,11 @@ const VisitorCheckin = () => {
         { facingMode: "environment" },
         { fps: 10, qrbox: { width: 250, height: 250 } },
         onScanSuccess,
-        () => {}, // onScanFailure diabaikan agar tidak spam console
+        () => {},
       );
       setScanning(true);
     } catch (err) {
-      setScanError("Kamera tidak dapat diakses. Gunakan Mode Manual.");
+      setScanError(t("checkin", "cameraErr", language));
       setScanning(false);
     }
   };
@@ -85,7 +87,6 @@ const VisitorCheckin = () => {
         await html5QrCodeRef.current.stop();
         await html5QrCodeRef.current.clear();
       } catch (err) {
-        // Ignore clear errors
       } finally {
         html5QrCodeRef.current = null;
         setScanning(false);
@@ -102,7 +103,6 @@ const VisitorCheckin = () => {
       const hasSession = sessionStorage.getItem("visitor_session_token");
       let currentSessionToken = hasSession;
 
-      // 1. Jika belum ada sesi, lakukan check-in terlebih dahulu
       if (!hasSession) {
         const res = await visitorAPI.checkIn({
           origin_region: "Lokal",
@@ -114,10 +114,12 @@ const VisitorCheckin = () => {
           session_token: currentSessionToken,
           start_time: new Date().toLocaleString("id-ID"),
         });
-        toast.success("✅ Check-in berhasil! Peta perjalanan Anda aktif.");
+        toast.success(`✅ ${t("checkin", "checkinOk", language)}`);
       }
 
       const trackRes = await visitorAPI.trackActivity(decodedText);
+      const locName =
+        trackRes.data.destination_name || t("checkin", "unknownLoc", language);
 
       setScannedLocations((prev) => {
         const newLocations = [
@@ -125,7 +127,7 @@ const VisitorCheckin = () => {
           {
             qr_code: decodedText,
             destination_id: trackRes.data.destination_id,
-            destination_name: trackRes.data.destination_name,
+            destination_name: locName,
             latitude: trackRes.data.latitude,
             longitude: trackRes.data.longitude,
             time: new Date().toLocaleTimeString("id-ID"),
@@ -138,9 +140,11 @@ const VisitorCheckin = () => {
         return newLocations;
       });
 
-      toast.success("📍 Lokasi tercatat! Peta diperbarui.");
+      toast.success(`📍 ${t("checkin", "scanOk", language)} ${locName}`);
     } catch (error) {
-      toast.error(error.response?.data?.detail || "Gagal memproses QR Code.");
+      toast.error(
+        error.response?.data?.detail || t("checkin", "processFail", language),
+      );
     } finally {
       setProcessing(false);
       setTimeout(() => startScanner(), 1500);
@@ -149,7 +153,8 @@ const VisitorCheckin = () => {
 
   const handleManualSubmit = async (e) => {
     e.preventDefault();
-    if (!manualCode.trim()) return toast.error("Masukkan kode QR.");
+    if (!manualCode.trim())
+      return toast.error(t("checkin", "enterCodeWarn", language));
 
     setProcessing(true);
     try {
@@ -167,10 +172,12 @@ const VisitorCheckin = () => {
           session_token: currentSessionToken,
           start_time: new Date().toLocaleString("id-ID"),
         });
-        toast.success("✅ Check-in berhasil!");
+        toast.success(`✅ ${t("checkin", "checkinOk", language)}`);
       }
 
       const trackRes = await visitorAPI.trackActivity(manualCode);
+      const locName =
+        trackRes.data.destination_name || t("checkin", "unknownLoc", language);
 
       setScannedLocations((prev) => {
         const newLocations = [
@@ -178,7 +185,7 @@ const VisitorCheckin = () => {
           {
             qr_code: manualCode,
             destination_id: trackRes.data.destination_id,
-            destination_name: trackRes.data.destination_name,
+            destination_name: locName,
             latitude: trackRes.data.latitude,
             longitude: trackRes.data.longitude,
             time: new Date().toLocaleTimeString("id-ID"),
@@ -191,17 +198,22 @@ const VisitorCheckin = () => {
         return newLocations;
       });
 
-      toast.success("📍 Lokasi tercatat!");
+      toast.success(`📍 ${t("checkin", "scanOk", language)}`);
       setManualCode("");
       setManualMode(false);
     } catch (error) {
-      toast.error(error.response?.data?.detail || "Gagal memproses.");
+      toast.error(
+        error.response?.data?.detail || t("checkin", "processFail", language),
+      );
     } finally {
       setProcessing(false);
     }
   };
 
   const initiateCheckout = () => {
+    if (scannedLocations.length === 0) {
+      return toast.warning(t("checkin", "scanFirstWarn", language));
+    }
     setShowReviewModal(true);
   };
 
@@ -213,7 +225,6 @@ const VisitorCheckin = () => {
           (loc) =>
             loc.destination_id !== null && loc.destination_id !== undefined,
         );
-
       const destinationId = lastDest ? lastDest.destination_id : null;
 
       const payload = {
@@ -233,23 +244,23 @@ const VisitorCheckin = () => {
       };
 
       sessionStorage.setItem("checkout_summary", JSON.stringify(summaryData));
-
-      // Hapus data sesi karena kunjungan sudah selesai
       sessionStorage.removeItem("visitor_session_token");
       sessionStorage.removeItem("scanned_locations");
 
+      toast.success(`✅ ${t("checkin", "checkoutOk", language)}`);
       navigate("/checkout-summary", { state: summaryData });
     } catch (error) {
-      toast.error(error.response?.data?.detail || "Gagal check-out.");
+      toast.error(
+        error.response?.data?.detail || t("checkin", "checkoutFail", language),
+      );
     }
   };
 
-  // --- TAMPILAN JIKA SUDAH CHECK-IN (DASHBOARD TRACKING) ---
+  // --- TAMPILAN JIKA SUDAH CHECK-IN ---
   if (sessionData) {
     return (
-      <div className="min-h-[calc(100vh-64px)] bg-ivory py-8 px-4">
+      <div className="min-h-[calc(100vh-64px)] bg-ivory dark:bg-gray-900 py-8 px-4 transition-colors duration-300">
         <div className="max-w-4xl mx-auto space-y-6">
-          {/* Header Info */}
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -258,16 +269,17 @@ const VisitorCheckin = () => {
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
               <div>
                 <h1 className="font-heading text-2xl font-bold mb-2">
-                  Perjalanan Anda Sedang Berlangsung
+                  {t("checkin", "ongoingTitle", language)}
                 </h1>
                 <div className="flex flex-wrap items-center gap-4 text-sm text-sand">
                   <span className="flex items-center gap-1.5">
-                    <Clock className="w-4 h-4" /> Check-in:{" "}
+                    <Clock className="w-4 h-4" />{" "}
+                    {t("checkin", "checkinLabel", language)}{" "}
                     {sessionData.start_time}
                   </span>
                   <span className="flex items-center gap-1.5">
                     <MapPin className="w-4 h-4" /> {scannedLocations.length}{" "}
-                    Lokasi Dikunjungi
+                    {t("checkin", "locationsVisited", language)}
                   </span>
                 </div>
               </div>
@@ -275,17 +287,17 @@ const VisitorCheckin = () => {
                 onClick={initiateCheckout}
                 className="bg-status-danger hover:bg-red-600 text-white px-6 py-3 rounded-xl font-bold flex items-center gap-2 transition shadow-soft"
               >
-                <LogOut className="w-4 h-4" /> Selesai & Check-out
+                <LogOut className="w-4 h-4" />{" "}
+                {t("checkin", "finishCheckout", language)}
               </button>
             </div>
           </motion.div>
 
           <VisitorTrackingMap scannedLocations={scannedLocations} />
 
-          {/* Area Scan */}
-          <div className="bg-white rounded-2xl p-6 shadow-soft border border-admin-border">
-            <h3 className="font-heading text-xl font-bold text-forest-deep mb-4 text-center">
-              Scan QR di Lokasi Berikutnya
+          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-soft border border-softgray dark:border-gray-700 transition-colors duration-300">
+            <h3 className="font-heading text-xl font-bold text-forest-deep dark:text-gray-100 mb-4 text-center transition-colors duration-300">
+              {t("checkin", "scanNextTitle", language)}
             </h3>
             {!manualMode ? (
               <div className="relative aspect-video bg-black rounded-xl overflow-hidden mb-4">
@@ -302,28 +314,29 @@ const VisitorCheckin = () => {
                   type="text"
                   value={manualCode}
                   onChange={(e) => setManualCode(e.target.value)}
-                  className="flex-1 px-4 py-3 bg-admin-bg border border-admin-border rounded-xl outline-none font-mono text-text-primary focus:ring-2 focus:ring-forest/20 focus:border-forest"
-                  placeholder="Kode QR Destinasi"
+                  className="flex-1 px-4 py-3 bg-admin-bg dark:bg-gray-700 border border-softgray dark:border-gray-600 rounded-xl outline-none font-mono text-text-primary dark:text-gray-100 focus:ring-2 focus:ring-forest/20 focus:border-forest transition-colors duration-300"
+                  placeholder={t("checkin", "qrPlaceholder", language)}
                 />
                 <button
                   type="submit"
                   disabled={processing}
-                  className="bg-forest text-white px-6 rounded-xl font-bold hover:bg-forest-deep transition disabled:opacity-50"
+                  className="bg-forest dark:bg-sand text-white dark:text-forest-deep px-6 rounded-xl font-bold hover:bg-forest-deep dark:hover:bg-sand-light transition disabled:opacity-50"
                 >
-                  Scan
+                  {t("checkin", "scanBtn", language)}
                 </button>
               </form>
             )}
             <button
               onClick={() => setManualMode(!manualMode)}
-              className="w-full text-text-secondary hover:text-forest text-sm font-medium underline transition-colors"
+              className="w-full text-text-secondary dark:text-gray-400 hover:text-forest dark:hover:text-sand text-sm font-medium underline transition-colors duration-300"
             >
-              {manualMode ? "Kembali ke Kamera" : "Input Kode Manual"}
+              {manualMode
+                ? t("checkin", "backToCamera", language)
+                : t("checkin", "manualToggle", language)}
             </button>
           </div>
         </div>
 
-        {/* MODAL ULASAN & RATING */}
         <AnimatePresence>
           {showReviewModal && (
             <motion.div
@@ -336,10 +349,10 @@ const VisitorCheckin = () => {
                 initial={{ scale: 0.9, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.9, opacity: 0 }}
-                className="bg-white rounded-2xl p-6 max-w-md w-full shadow-elevated"
+                className="bg-white dark:bg-gray-800 rounded-2xl p-6 max-w-md w-full shadow-elevated transition-colors duration-300"
               >
-                <h3 className="font-heading text-xl font-bold text-forest-deep mb-4 text-center">
-                  Bagaimana pengalaman Anda?
+                <h3 className="font-heading text-xl font-bold text-forest-deep dark:text-gray-100 mb-4 text-center transition-colors duration-300">
+                  {t("checkin", "reviewTitle", language)}
                 </h3>
                 <div className="flex justify-center gap-2 mb-4">
                   {[1, 2, 3, 4, 5].map((star) => (
@@ -349,7 +362,7 @@ const VisitorCheckin = () => {
                       className="text-3xl focus:outline-none transition-transform hover:scale-110"
                     >
                       <Star
-                        className={`w-8 h-8 ${star <= reviewRating ? "fill-sand text-sand" : "text-gray-300"}`}
+                        className={`w-8 h-8 ${star <= reviewRating ? "fill-sand text-sand" : "text-gray-300 dark:text-gray-600"}`}
                       />
                     </button>
                   ))}
@@ -357,22 +370,24 @@ const VisitorCheckin = () => {
                 <textarea
                   value={reviewComment}
                   onChange={(e) => setReviewComment(e.target.value)}
-                  placeholder="Ceritakan pengalaman Anda (opsional)..."
-                  className="w-full px-4 py-3 bg-admin-bg border border-admin-border rounded-xl outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest mb-4 min-h-[100px] text-text-primary resize-none"
+                  placeholder={t("checkin", "commentPlaceholder", language)}
+                  className="w-full px-4 py-3 bg-admin-bg dark:bg-gray-700 border border-softgray dark:border-gray-600 rounded-xl outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest mb-4 min-h-[100px] text-text-primary dark:text-gray-100 resize-none transition-colors duration-300"
                 />
                 <div className="flex gap-3">
                   <button
                     onClick={() => setShowReviewModal(false)}
-                    className="flex-1 bg-admin-bg text-text-secondary py-3 rounded-xl font-bold hover:bg-admin-hover transition"
+                    className="flex-1 bg-admin-bg dark:bg-gray-700 text-text-secondary dark:text-gray-300 py-3 rounded-xl font-bold hover:bg-admin-hover dark:hover:bg-gray-600 transition-colors duration-300"
                   >
-                    Batal
+                    {t("checkin", "cancel", language)}
                   </button>
                   <button
                     onClick={confirmCheckout}
                     disabled={processing}
-                    className="flex-1 bg-forest text-white py-3 rounded-xl font-bold hover:bg-forest-deep transition disabled:opacity-50 flex items-center justify-center gap-2"
+                    className="flex-1 bg-forest dark:bg-sand text-white dark:text-forest-deep py-3 rounded-xl font-bold hover:bg-forest-deep dark:hover:bg-sand-light transition disabled:opacity-50 flex items-center justify-center gap-2"
                   >
-                    {processing ? "Memproses..." : "Kirim & Selesai"}
+                    {processing
+                      ? t("checkin", "processing", language)
+                      : t("checkin", "submitFinish", language)}
                   </button>
                 </div>
               </motion.div>
@@ -385,31 +400,31 @@ const VisitorCheckin = () => {
 
   // --- TAMPILAN JIKA BELUM CHECK-IN ---
   return (
-    <div className="min-h-[calc(100vh-80px)] bg-ivory py-12 px-4 flex items-center justify-center">
+    <div className="min-h-[calc(100vh-80px)] bg-ivory dark:bg-gray-900 py-12 px-4 flex items-center justify-center transition-colors duration-300">
       <motion.div
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         className="max-w-lg w-full"
       >
-        <div className="bg-white rounded-2xl shadow-soft border border-admin-border overflow-hidden">
+        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-soft border border-softgray dark:border-gray-700 overflow-hidden transition-colors duration-300">
           <div className="bg-forest-deep p-8 text-white text-center">
             <QrCode className="text-sand w-12 h-12 mx-auto mb-4" />
             <h1 className="font-heading text-2xl font-bold">
               {sessionData
-                ? "Lanjutkan Perjalanan Anda"
-                : "Registrasi Kunjungan"}
+                ? t("checkin", "continueTitle", language)
+                : t("checkin", "registerTitle", language)}
             </h1>
             <p className="text-gray-300 mt-2 text-sm">
               {sessionData
-                ? "Scan QR di setiap lokasi yang Anda kunjungi."
-                : "Scan QR di pintu masuk kawasan untuk memulai."}
+                ? t("checkin", "scanEachHint", language)
+                : t("checkin", "scanGateHint", language)}
             </p>
           </div>
 
           <div className="p-8">
             {!manualMode ? (
               <div className="space-y-6">
-                <div className="relative aspect-square bg-admin-bg rounded-xl overflow-hidden border-2 border-dashed border-forest/20">
+                <div className="relative aspect-square bg-admin-bg dark:bg-gray-700 rounded-xl overflow-hidden border-2 border-dashed border-forest/20 dark:border-gray-600 transition-colors duration-300">
                   <div id="qr-reader-container" className="w-full h-full"></div>
                   {scanning && (
                     <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
@@ -432,16 +447,18 @@ const VisitorCheckin = () => {
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     onClick={() => setManualMode(true)}
-                    className="flex items-center justify-center gap-2 bg-admin-bg text-text-primary py-3 rounded-xl font-medium hover:bg-admin-hover transition text-sm"
+                    className="flex items-center justify-center gap-2 bg-admin-bg dark:bg-gray-700 text-text-primary dark:text-gray-100 py-3 rounded-xl font-medium hover:bg-admin-hover dark:hover:bg-gray-600 transition-colors duration-300 text-sm"
                   >
-                    <Keyboard className="w-4 h-4" /> Input Manual
+                    <Keyboard className="w-4 h-4" />{" "}
+                    {t("checkin", "manualInputBtn", language)}
                   </button>
                   {sessionData ? (
                     <button
                       onClick={initiateCheckout}
                       className="flex items-center justify-center gap-2 bg-status-danger/10 text-status-danger py-3 rounded-xl font-medium hover:bg-status-danger/20 transition text-sm"
                     >
-                      <CheckCircle className="w-4 h-4" /> Akhiri Kunjungan
+                      <CheckCircle className="w-4 h-4" />{" "}
+                      {t("checkin", "endVisitBtn", language)}
                     </button>
                   ) : (
                     <button
@@ -451,7 +468,7 @@ const VisitorCheckin = () => {
                       }}
                       className="flex items-center justify-center gap-2 bg-sand text-forest-deep py-3 rounded-xl font-medium hover:bg-sand-light transition text-sm"
                     >
-                      Simulasi Check-in
+                      {t("checkin", "simulateBtn", language)}
                     </button>
                   )}
                 </div>
@@ -459,34 +476,34 @@ const VisitorCheckin = () => {
             ) : (
               <form onSubmit={handleManualSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-text-secondary mb-2">
-                    Kode Lokasi / Tiket
+                  <label className="block text-sm font-medium text-text-secondary dark:text-gray-400 mb-2 transition-colors duration-300">
+                    {t("checkin", "ticketLabel", language)}
                   </label>
                   <input
                     type="text"
                     value={manualCode}
                     onChange={(e) => setManualCode(e.target.value)}
-                    className="w-full px-4 py-3 bg-admin-bg border border-admin-border rounded-xl focus:bg-white focus:border-forest focus:ring-2 focus:ring-forest/20 outline-none transition font-mono text-text-primary"
-                    placeholder="Contoh: DEST-LK001-INSIDE"
+                    className="w-full px-4 py-3 bg-admin-bg dark:bg-gray-700 border border-softgray dark:border-gray-600 rounded-xl focus:bg-white dark:focus:bg-gray-800 focus:border-forest focus:ring-2 focus:ring-forest/20 outline-none transition font-mono text-text-primary dark:text-gray-100 duration-300"
+                    placeholder={t("checkin", "ticketPlaceholder", language)}
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
                     onClick={() => setManualMode(false)}
-                    className="bg-admin-bg text-text-primary py-3 rounded-xl font-medium hover:bg-admin-hover transition text-sm"
+                    className="bg-admin-bg dark:bg-gray-700 text-text-primary dark:text-gray-100 py-3 rounded-xl font-medium hover:bg-admin-hover dark:hover:bg-gray-600 transition-colors duration-300 text-sm"
                   >
-                    Kembali ke Kamera
+                    {t("checkin", "backToCamera", language)}
                   </button>
                   <button
                     type="submit"
                     disabled={processing}
-                    className="bg-forest text-white py-3 rounded-xl font-medium hover:bg-forest-deep transition text-sm disabled:opacity-50 flex items-center justify-center"
+                    className="bg-forest dark:bg-sand text-white dark:text-forest-deep py-3 rounded-xl font-medium hover:bg-forest-deep dark:hover:bg-sand-light transition text-sm disabled:opacity-50 flex items-center justify-center"
                   >
                     {processing ? (
                       <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                     ) : (
-                      "Proses Kode"
+                      t("checkin", "processCode", language)
                     )}
                   </button>
                 </div>
@@ -495,11 +512,10 @@ const VisitorCheckin = () => {
           </div>
         </div>
 
-        <p className="text-center text-text-secondary text-xs mt-6 leading-relaxed">
-          Pastikan pencahayaan cukup dan izinkan akses kamera.
+        <p className="text-center text-text-secondary dark:text-gray-400 text-xs mt-6 leading-relaxed transition-colors duration-300">
+          {t("checkin", "lightingNote", language)}
           <br />
-          Data Anda digunakan hanya untuk keperluan statistik dan keselamatan
-          kawasan.
+          {t("checkin", "privacyNote", language)}
         </p>
       </motion.div>
     </div>

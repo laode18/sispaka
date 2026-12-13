@@ -41,8 +41,9 @@ import PageHeader from "../../components/admin/PageHeader";
 import Modal from "../../components/admin/Modal";
 import StatusBadge from "../../components/admin/StatusBadge";
 import { adminAPI } from "../../services/api";
+import { useAppSettings } from "../../context/AppSettingsContext";
+import { t } from "../../locales/translations";
 
-// Fix Leaflet Default Icon
 import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
 import markerIcon from "leaflet/dist/images/marker-icon.png";
 import markerShadow from "leaflet/dist/images/marker-shadow.png";
@@ -54,7 +55,6 @@ L.Icon.Default.mergeOptions({
   shadowUrl: markerShadow,
 });
 
-// Custom Marker Icons
 const makeDivIcon = (color, size = 24) =>
   L.divIcon({
     className: "sispata-monitor-marker",
@@ -90,6 +90,7 @@ const MapController = ({ center, zoom }) => {
 };
 
 const AdminVisits = () => {
+  const { language } = useAppSettings();
   const [visits, setVisits] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState("all");
@@ -105,7 +106,6 @@ const AdminVisits = () => {
   const [detailLoading, setDetailLoading] = useState(false);
   const [copiedToken, setCopiedToken] = useState(null);
 
-  // ✅ Ref untuk koneksi WebSocket
   const ws = useRef(null);
 
   const fetchVisits = async (showLoading = true) => {
@@ -117,8 +117,8 @@ const AdminVisits = () => {
       setVisits(response.data || []);
     } catch (error) {
       console.error("Fetch visits error:", error);
-      toast.error("Gagal memuat data kunjungan.");
-      setVisits([]); // Pastikan state tetap array jika error
+      toast.error(t("adminVisits", "loadFail", language));
+      setVisits([]);
     } finally {
       if (showLoading) setLoading(false);
     }
@@ -128,22 +128,17 @@ const AdminVisits = () => {
     setIsRefreshing(true);
     await fetchVisits(false);
     setIsRefreshing(false);
-    toast.success("Data berhasil diperbarui!");
+    toast.success(t("adminVisits", "refresh", language));
   };
 
   useEffect(() => {
     try {
-      // ✅ PERBAIKAN: Buat URL WebSocket secara dinamis dari VITE_API_URL
       const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:8000";
-      // Mengubah http:// menjadi ws://, atau https:// menjadi wss://
       const wsUrl = apiUrl.replace(/^http/, "ws") + "/ws/monitoring";
-
       ws.current = new WebSocket(wsUrl);
 
-      ws.current.onopen = () => {
+      ws.current.onopen = () =>
         console.log(`✅ Terhubung ke WebSocket Real-time Tracking di ${wsUrl}`);
-      };
-
       ws.current.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
@@ -160,16 +155,9 @@ const AdminVisits = () => {
           console.warn("Gagal memproses pesan WebSocket:", err);
         }
       };
-
-      ws.current.onerror = (error) => {
-        console.warn(
-          "⚠️ WebSocket error (pastikan backend endpoint /ws/monitoring sudah berjalan). Fitur real-time mungkin menggunakan fallback refresh manual.",
-        );
-      };
-
-      ws.current.onclose = () => {
-        console.log("ℹ️ Koneksi WebSocket ditutup.");
-      };
+      ws.current.onerror = (error) =>
+        console.warn("⚠️ WebSocket error:", error);
+      ws.current.onclose = () => console.log("ℹ️ Koneksi WebSocket ditutup.");
     } catch (error) {
       console.error("Gagal menginisialisasi WebSocket:", error);
     }
@@ -183,7 +171,7 @@ const AdminVisits = () => {
 
   useEffect(() => {
     fetchVisits();
-  }, [filterStatus]);
+  }, [filterStatus, language]);
 
   const filteredVisits = useMemo(() => {
     return visits.filter((v) => {
@@ -210,7 +198,7 @@ const AdminVisits = () => {
       setVisitDetail(response.data);
     } catch (error) {
       console.error("Fetch detail error:", error);
-      toast.error("Gagal memuat detail kunjungan.");
+      toast.error(t("adminVisits", "detailFail", language));
     } finally {
       setDetailLoading(false);
     }
@@ -234,62 +222,70 @@ const AdminVisits = () => {
       document.body.appendChild(link);
       link.click();
       link.remove();
-      toast.success("✅ Laporan kunjungan berhasil diunduh!");
+      toast.success(t("adminVisits", "exportSuccess", language));
     } catch (error) {
-      toast.error("Gagal mengunduh laporan.");
+      toast.error(t("adminVisits", "exportFail", language));
     }
   };
 
   const copyToken = (token) => {
     navigator.clipboard.writeText(token);
     setCopiedToken(token);
-    toast.success("Token sesi disalin!");
+    toast.success(t("adminVisits", "tokenCopied", language));
     setTimeout(() => setCopiedToken(null), 2000);
   };
 
   const formatDateTime = (dateString) => {
     if (!dateString) return "-";
-    return new Date(dateString).toLocaleString("id-ID", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    return new Date(dateString).toLocaleString(
+      language === "id" ? "id-ID" : "en-US",
+      {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      },
+    );
   };
 
   const formatDate = (dateString) => {
     if (!dateString) return "-";
-    return new Date(dateString).toLocaleDateString("id-ID", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
+    return new Date(dateString).toLocaleDateString(
+      language === "id" ? "id-ID" : "en-US",
+      { day: "numeric", month: "short", year: "numeric" },
+    );
   };
 
   const formatTime = (dateString) => {
     if (!dateString) return "-";
-    return new Date(dateString).toLocaleTimeString("id-ID", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    return new Date(dateString).toLocaleTimeString(
+      language === "id" ? "id-ID" : "en-US",
+      { hour: "2-digit", minute: "2-digit" },
+    );
   };
 
   const formatDuration = (minutes) => {
-    if (!minutes || minutes < 60) return `${minutes} mnt`;
+    if (!minutes || minutes < 60)
+      return `${minutes} ${t("adminVisits", "minutesShort", language)}`;
     const hours = Math.floor(minutes / 60);
     const mins = minutes % 60;
     return `${hours}j ${mins}m`;
   };
 
   const renderStars = (rating) => {
-    if (!rating) return <span className="text-text-secondary">-</span>;
+    if (!rating)
+      return (
+        <span className="text-text-secondary dark:text-gray-400 transition-colors duration-300">
+          -
+        </span>
+      );
     return (
       <div className="flex items-center gap-0.5">
         {[1, 2, 3, 4, 5].map((star) => (
           <Star
             key={star}
-            className={`w-3.5 h-3.5 ${star <= rating ? "fill-sand text-sand" : "text-admin-border"}`}
+            className={`w-3.5 h-3.5 ${star <= rating ? "fill-sand text-sand" : "text-admin-border dark:text-gray-600"} transition-colors duration-300`}
           />
         ))}
       </div>
@@ -298,14 +294,17 @@ const AdminVisits = () => {
 
   const getRouteStatus = (activities) => {
     if (!activities || activities.length === 0)
-      return { status: "unknown", message: "Belum ada aktivitas" };
+      return {
+        status: "unknown",
+        message: t("adminVisits", "routeNoAct", language),
+      };
     const hasMissingCoords = activities.some(
       (a) => !a.latitude || !a.longitude,
     );
     if (hasMissingCoords)
       return {
         status: "warning",
-        message: "Beberapa destinasi tidak memiliki koordinat",
+        message: t("adminVisits", "routeMissingCoords", language),
       };
     const isSequential = activities.every(
       (act, idx) => act.sequence_order === idx + 1,
@@ -313,37 +312,41 @@ const AdminVisits = () => {
     return isSequential
       ? {
           status: "success",
-          message: "Pengunjung mengikuti rute yang direncanakan",
+          message: t("adminVisits", "routeSuccess", language),
         }
       : {
           status: "warning",
-          message: "Pengunjung menyimpang dari urutan rute",
+          message: t("adminVisits", "routeDeviation", language),
         };
   };
 
   return (
     <div>
       <PageHeader
-        title="Monitoring & Riwayat Kunjungan"
-        description="Pantau aktivitas check-in, durasi, dan alur perjalanan wisatawan secara real-time."
-        breadcrumb={[{ label: "Monitoring" }, { label: "Kunjungan" }]}
+        title={t("adminVisits", "title", language)}
+        description={t("adminVisits", "desc", language)}
+        breadcrumb={[
+          { label: t("nav", "groupMonitoring", language) },
+          { label: t("adminVisits", "title", language) },
+        ]}
         action={
           <div className="flex items-center gap-2">
             <button
               onClick={handleRefresh}
               disabled={isRefreshing}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white border border-admin-border text-text-primary text-sm font-semibold hover:bg-admin-hover transition-colors shadow-soft disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white dark:bg-gray-800 border border-admin-border dark:border-gray-700 text-text-primary dark:text-gray-100 text-sm font-semibold hover:bg-admin-hover dark:hover:bg-gray-700 transition-colors shadow-soft disabled:opacity-50 duration-300"
             >
               <RefreshCw
                 className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`}
               />{" "}
-              Refresh
+              {t("adminVisits", "refresh", language)}
             </button>
             <button
               onClick={handleExport}
-              className="inline-flex items-center gap-2 bg-forest text-white px-4 py-2.5 rounded-lg text-sm font-semibold hover:bg-forest-deep transition-colors shadow-soft"
+              className="inline-flex items-center gap-2 bg-forest dark:bg-sand text-white dark:text-forest-deep px-4 py-2.5 rounded-lg text-sm font-semibold hover:bg-forest-deep dark:hover:bg-sand-light transition-colors shadow-soft duration-300"
             >
-              <FileDown className="w-4 h-4" /> Export CSV
+              <FileDown className="w-4 h-4" />{" "}
+              {t("adminVisits", "exportCsv", language)}
             </button>
           </div>
         }
@@ -351,29 +354,29 @@ const AdminVisits = () => {
 
       {/* Stats Summary */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <div className="bg-white rounded-xl border border-admin-border p-4">
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-4 transition-colors duration-300">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-forest/5 flex items-center justify-center text-forest">
+            <div className="w-10 h-10 rounded-lg bg-forest/5 dark:bg-forest/20 flex items-center justify-center text-forest dark:text-sand transition-colors duration-300">
               <Users className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs font-medium text-text-secondary uppercase tracking-wider">
-                Total Pengunjung
+              <p className="text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider transition-colors duration-300">
+                {t("adminVisits", "totalVisitors", language)}
               </p>
-              <p className="font-heading text-xl font-bold text-text-primary">
+              <p className="font-heading text-xl font-bold text-text-primary dark:text-gray-100 transition-colors duration-300">
                 {visits.length}
               </p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl border border-admin-border p-4">
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-4 transition-colors duration-300">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-status-success/10 flex items-center justify-center text-status-success">
+            <div className="w-10 h-10 rounded-lg bg-status-success/10 dark:bg-status-success/20 flex items-center justify-center text-status-success transition-colors duration-300">
               <Activity className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs font-medium text-text-secondary uppercase tracking-wider">
-                Sedang Berlangsung
+              <p className="text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider transition-colors duration-300">
+                {t("adminVisits", "ongoing", language)}
               </p>
               <p className="font-heading text-xl font-bold text-status-success">
                 {visits.filter((d) => d.status === "ongoing").length}
@@ -381,16 +384,16 @@ const AdminVisits = () => {
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl border border-admin-border p-4">
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-4 transition-colors duration-300">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-sand/10 flex items-center justify-center text-sand">
+            <div className="w-10 h-10 rounded-lg bg-sand/10 dark:bg-sand/20 flex items-center justify-center text-sand transition-colors duration-300">
               <Star className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs font-medium text-text-secondary uppercase tracking-wider">
-                Rata-rata Rating
+              <p className="text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider transition-colors duration-300">
+                {t("adminVisits", "avgRating", language)}
               </p>
-              <p className="font-heading text-xl font-bold text-text-primary">
+              <p className="font-heading text-xl font-bold text-text-primary dark:text-gray-100 transition-colors duration-300">
                 {visits.filter((d) => d.feedback?.rating).length > 0
                   ? (
                       visits.reduce(
@@ -403,19 +406,19 @@ const AdminVisits = () => {
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl border border-admin-border p-4">
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-4 transition-colors duration-300">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-status-info/10 flex items-center justify-center text-status-info">
+            <div className="w-10 h-10 rounded-lg bg-status-info/10 dark:bg-status-info/20 flex items-center justify-center text-status-info transition-colors duration-300">
               <Clock className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs font-medium text-text-secondary uppercase tracking-wider">
-                Rata-rata Durasi
+              <p className="text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider transition-colors duration-300">
+                {t("adminVisits", "avgDuration", language)}
               </p>
-              <p className="font-heading text-xl font-bold text-text-primary">
+              <p className="font-heading text-xl font-bold text-text-primary dark:text-gray-100 transition-colors duration-300">
                 {visits.filter((d) => d.total_duration_minutes > 0).length > 0
-                  ? `${Math.round(visits.reduce((sum, d) => sum + d.total_duration_minutes, 0) / visits.filter((d) => d.total_duration_minutes > 0).length)} mnt`
-                  : "0 mnt"}
+                  ? `${Math.round(visits.reduce((sum, d) => sum + d.total_duration_minutes, 0) / visits.filter((d) => d.total_duration_minutes > 0).length)} ${t("adminVisits", "minutesShort", language)}`
+                  : `0 ${t("adminVisits", "minutesShort", language)}`}
               </p>
             </div>
           </div>
@@ -423,24 +426,24 @@ const AdminVisits = () => {
       </div>
 
       {/* Toolbar: Search, Date & Filter */}
-      <div className="bg-white rounded-xl border border-admin-border p-4 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-4 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-colors duration-300">
         <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary dark:text-gray-400 transition-colors duration-300" />
           <input
             type="text"
-            placeholder="Cari token atau asal daerah..."
+            placeholder={t("adminVisits", "searchPlaceholder", language)}
             value={searchTerm}
             onChange={(e) => {
               setSearchTerm(e.target.value);
               setCurrentPage(1);
             }}
-            className="w-full pl-10 pr-4 py-2 bg-admin-bg border border-admin-border rounded-lg text-sm text-text-primary placeholder:text-text-secondary/60 focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all"
+            className="w-full pl-10 pr-4 py-2 bg-admin-bg dark:bg-gray-700 border border-admin-border dark:border-gray-600 rounded-lg text-sm text-text-primary dark:text-gray-100 placeholder:text-text-secondary/60 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-forest/20 dark:focus:ring-sand/20 focus:border-forest dark:focus:border-sand transition-all duration-300"
           />
         </div>
 
         <div className="flex items-center gap-3 w-full sm:w-auto flex-wrap">
           <div className="relative flex-1 sm:flex-none">
-            <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary" />
+            <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary dark:text-gray-400 transition-colors duration-300" />
             <input
               type="date"
               value={dateFilter}
@@ -448,7 +451,7 @@ const AdminVisits = () => {
                 setDateFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full sm:w-40 pl-10 pr-3 py-2 bg-admin-bg border border-admin-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest"
+              className="w-full sm:w-40 pl-10 pr-3 py-2 bg-admin-bg dark:bg-gray-700 border border-admin-border dark:border-gray-600 rounded-lg text-sm text-text-primary dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-forest/20 dark:focus:ring-sand/20 focus:border-forest dark:focus:border-sand transition-all duration-300"
             />
             {dateFilter && (
               <button
@@ -456,18 +459,24 @@ const AdminVisits = () => {
                   setDateFilter("");
                   setCurrentPage(1);
                 }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-text-secondary dark:text-gray-400 hover:text-text-primary dark:hover:text-gray-100 transition-colors duration-300"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
-          <div className="inline-flex bg-admin-bg p-1 rounded-lg border border-admin-border">
+          <div className="inline-flex bg-admin-bg dark:bg-gray-700 p-1 rounded-lg border border-admin-border dark:border-gray-600 transition-colors duration-300">
             {[
-              { value: "all", label: "Semua" },
-              { value: "ongoing", label: "Berlangsung" },
-              { value: "completed", label: "Selesai" },
+              { value: "all", label: t("adminVisits", "tabAll", language) },
+              {
+                value: "ongoing",
+                label: t("adminVisits", "tabOngoing", language),
+              },
+              {
+                value: "completed",
+                label: t("adminVisits", "tabCompleted", language),
+              },
             ].map((tab) => (
               <button
                 key={tab.value}
@@ -475,7 +484,7 @@ const AdminVisits = () => {
                   setFilterStatus(tab.value);
                   setCurrentPage(1);
                 }}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${filterStatus === tab.value ? "bg-forest text-white shadow-soft" : "text-text-secondary hover:text-text-primary hover:bg-white"}`}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${filterStatus === tab.value ? "bg-forest dark:bg-sand text-white dark:text-forest-deep shadow-soft" : "text-text-secondary dark:text-gray-400 hover:text-text-primary dark:hover:text-gray-100 hover:bg-white dark:hover:bg-gray-600"}`}
               >
                 {tab.label}
               </button>
@@ -485,34 +494,34 @@ const AdminVisits = () => {
       </div>
 
       {/* Data Table */}
-      <div className="bg-white rounded-xl border border-admin-border overflow-hidden shadow-soft">
+      <div className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 overflow-hidden shadow-soft transition-colors duration-300">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-admin-border bg-admin-bg/50">
-                <th className="text-left text-[11px] font-semibold text-text-secondary uppercase tracking-wider px-6 py-3.5">
-                  Token Sesi
+              <tr className="border-b border-admin-border dark:border-gray-700 bg-admin-bg/50 dark:bg-gray-900/50 transition-colors duration-300">
+                <th className="text-left text-[11px] font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider px-6 py-3.5 transition-colors duration-300">
+                  {t("adminVisits", "colToken", language)}
                 </th>
-                <th className="text-left text-[11px] font-semibold text-text-secondary uppercase tracking-wider px-6 py-3.5 hidden lg:table-cell">
-                  Asal Daerah
+                <th className="text-left text-[11px] font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider px-6 py-3.5 hidden lg:table-cell transition-colors duration-300">
+                  {t("adminVisits", "colOrigin", language)}
                 </th>
-                <th className="text-center text-[11px] font-semibold text-text-secondary uppercase tracking-wider px-6 py-3.5 hidden md:table-cell">
-                  Rombongan
+                <th className="text-center text-[11px] font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider px-6 py-3.5 hidden md:table-cell transition-colors duration-300">
+                  {t("adminVisits", "colGroup", language)}
                 </th>
-                <th className="text-left text-[11px] font-semibold text-text-secondary uppercase tracking-wider px-6 py-3.5 hidden sm:table-cell">
-                  Check-in
+                <th className="text-left text-[11px] font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider px-6 py-3.5 hidden sm:table-cell transition-colors duration-300">
+                  {t("adminVisits", "colCheckin", language)}
                 </th>
-                <th className="text-center text-[11px] font-semibold text-text-secondary uppercase tracking-wider px-6 py-3.5 hidden sm:table-cell">
-                  Durasi
+                <th className="text-center text-[11px] font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider px-6 py-3.5 hidden sm:table-cell transition-colors duration-300">
+                  {t("adminVisits", "colDuration", language)}
                 </th>
-                <th className="text-center text-[11px] font-semibold text-text-secondary uppercase tracking-wider px-6 py-3.5 hidden md:table-cell">
-                  Rating
+                <th className="text-center text-[11px] font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider px-6 py-3.5 hidden md:table-cell transition-colors duration-300">
+                  {t("adminVisits", "colRating", language)}
                 </th>
-                <th className="text-center text-[11px] font-semibold text-text-secondary uppercase tracking-wider px-6 py-3.5">
-                  Status
+                <th className="text-center text-[11px] font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider px-6 py-3.5 transition-colors duration-300">
+                  {t("adminVisits", "colStatus", language)}
                 </th>
-                <th className="text-right text-[11px] font-semibold text-text-secondary uppercase tracking-wider px-6 py-3.5">
-                  Aksi
+                <th className="text-right text-[11px] font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider px-6 py-3.5 transition-colors duration-300">
+                  {t("adminVisits", "colAction", language)}
                 </th>
               </tr>
             </thead>
@@ -520,23 +529,23 @@ const AdminVisits = () => {
               {loading ? (
                 <tr>
                   <td colSpan="8" className="px-6 py-12 text-center">
-                    <Loader2 className="w-6 h-6 text-forest animate-spin mx-auto mb-2" />
-                    <p className="text-sm text-text-secondary">
-                      Memuat data...
+                    <Loader2 className="w-6 h-6 text-forest dark:text-sand animate-spin mx-auto mb-2 transition-colors duration-300" />
+                    <p className="text-sm text-text-secondary dark:text-gray-400 transition-colors duration-300">
+                      {t("common", "loading", language)}
                     </p>
                   </td>
                 </tr>
               ) : paginatedVisits.length === 0 ? (
                 <tr>
                   <td colSpan="8" className="px-6 py-12 text-center">
-                    <div className="w-12 h-12 bg-admin-bg rounded-full flex items-center justify-center mx-auto mb-3">
-                      <Users className="w-5 h-5 text-text-secondary" />
+                    <div className="w-12 h-12 bg-admin-bg dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-3 transition-colors duration-300">
+                      <Users className="w-5 h-5 text-text-secondary dark:text-gray-400 transition-colors duration-300" />
                     </div>
-                    <p className="text-sm font-medium text-text-primary">
-                      Tidak ada data pengunjung
+                    <p className="text-sm font-medium text-text-primary dark:text-gray-100 transition-colors duration-300">
+                      {t("adminVisits", "noData", language)}
                     </p>
-                    <p className="text-xs text-text-secondary mt-1">
-                      Coba ubah filter atau kata kunci pencarian.
+                    <p className="text-xs text-text-secondary dark:text-gray-400 mt-1 transition-colors duration-300">
+                      {t("adminVisits", "noDataHint", language)}
                     </p>
                   </td>
                 </tr>
@@ -549,17 +558,17 @@ const AdminVisits = () => {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0 }}
                       transition={{ delay: idx * 0.03 }}
-                      className="border-b border-admin-border last:border-0 hover:bg-admin-hover/50 transition-colors"
+                      className="border-b border-admin-border dark:border-gray-700 last:border-0 hover:bg-admin-hover/50 dark:hover:bg-gray-700/50 transition-colors duration-300"
                     >
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-2">
-                          <code className="text-xs font-mono font-semibold text-text-primary bg-admin-bg px-2 py-1 rounded border border-admin-border">
+                          <code className="text-xs font-mono font-semibold text-text-primary dark:text-gray-100 bg-admin-bg dark:bg-gray-700 px-2 py-1 rounded border border-admin-border dark:border-gray-600 transition-colors duration-300">
                             {visit.session_token?.slice(0, 12)}...
                           </code>
                           <button
                             onClick={() => copyToken(visit.session_token)}
-                            className="p-1 rounded hover:bg-admin-hover text-text-secondary hover:text-forest transition-colors"
-                            title="Salin token"
+                            className="p-1 rounded hover:bg-admin-hover dark:hover:bg-gray-700 text-text-secondary dark:text-gray-400 hover:text-forest dark:hover:text-sand transition-colors duration-300"
+                            title={t("adminVisits", "copyToken", language)}
                           >
                             {copiedToken === visit.session_token ? (
                               <Check className="w-3 h-3 text-status-success" />
@@ -570,7 +579,7 @@ const AdminVisits = () => {
                         </div>
                       </td>
                       <td className="px-6 py-4 hidden lg:table-cell">
-                        <div className="flex items-center gap-1.5 text-sm text-text-secondary">
+                        <div className="flex items-center gap-1.5 text-sm text-text-secondary dark:text-gray-400 transition-colors duration-300">
                           <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
                           <span className="truncate max-w-[180px]">
                             {visit.origin_region || "-"}
@@ -578,32 +587,31 @@ const AdminVisits = () => {
                         </div>
                       </td>
                       <td className="px-6 py-4 hidden md:table-cell text-center">
-                        <div className="inline-flex items-center gap-1.5 text-sm text-text-primary">
-                          <User className="w-3.5 h-3.5 text-text-secondary" />
+                        <div className="inline-flex items-center gap-1.5 text-sm text-text-primary dark:text-gray-100 transition-colors duration-300">
+                          <User className="w-3.5 h-3.5 text-text-secondary dark:text-gray-400" />
                           {visit.group_size}
                         </div>
                       </td>
                       <td className="px-6 py-4 hidden sm:table-cell">
                         <div className="text-sm">
-                          <p className="text-text-primary font-medium">
+                          <p className="text-text-primary dark:text-gray-100 font-medium transition-colors duration-300">
                             {formatDate(visit.start_time)}
                           </p>
-                          <p className="text-xs text-text-secondary">
+                          <p className="text-xs text-text-secondary dark:text-gray-400 transition-colors duration-300">
                             {formatTime(visit.start_time)}
                           </p>
                         </div>
                       </td>
                       <td className="px-6 py-4 hidden sm:table-cell text-center">
                         <span
-                          className={`text-sm font-semibold ${visit.status === "ongoing" ? "text-status-success" : "text-text-primary"}`}
+                          className={`text-sm font-semibold ${visit.status === "ongoing" ? "text-status-success" : "text-text-primary dark:text-gray-100"} transition-colors duration-300`}
                         >
                           {visit.status === "ongoing" ? (
                             <span className="inline-flex items-center gap-1">
-                              <span className="w-1.5 h-1.5 bg-status-success rounded-full animate-pulse" />
-                              Aktif
+                              {t("adminVisits", "activeBadge", language)}
                             </span>
                           ) : (
-                            `${visit.total_duration_minutes} mnt`
+                            `${visit.total_duration_minutes} ${t("adminVisits", "minutesShort", language)}`
                           )}
                         </span>
                       </td>
@@ -616,8 +624,8 @@ const AdminVisits = () => {
                         <StatusBadge
                           status={
                             visit.status === "ongoing"
-                              ? "Berlangsung"
-                              : "Selesai"
+                              ? t("adminVisits", "activeBadge", language)
+                              : t("adminVisits", "tabCompleted", language)
                           }
                           variant={
                             visit.status === "ongoing" ? "success" : "default"
@@ -627,9 +635,10 @@ const AdminVisits = () => {
                       <td className="px-6 py-4 text-right">
                         <button
                           onClick={() => openDetail(visit)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-forest/5 hover:bg-forest/10 text-forest text-xs font-semibold transition-colors"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-forest/5 dark:bg-forest/20 hover:bg-forest/10 dark:hover:bg-forest/30 text-forest dark:text-sand text-xs font-semibold transition-colors duration-300"
                         >
-                          <Eye className="w-3.5 h-3.5" /> Detail & Peta
+                          <Eye className="w-3.5 h-3.5" />{" "}
+                          {t("adminVisits", "detailMapBtn", language)}
                         </button>
                       </td>
                     </motion.tr>
@@ -642,170 +651,168 @@ const AdminVisits = () => {
 
         {/* Pagination */}
         {filteredVisits.length > 0 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between px-6 py-4 border-t border-admin-border bg-white gap-3">
-            <p className="text-xs text-text-secondary">
-              Menampilkan{" "}
-              <span className="font-medium text-text-primary">
+          <div className="flex flex-col sm:flex-row items-center justify-between px-6 py-4 border-t border-admin-border dark:border-gray-700 bg-white dark:bg-gray-800 gap-3 transition-colors duration-300">
+            <p className="text-xs text-text-secondary dark:text-gray-400 transition-colors duration-300">
+              {t("adminReports", "showing", language)}{" "}
+              <span className="font-medium text-text-primary dark:text-gray-100 transition-colors duration-300">
                 {(currentPage - 1) * itemsPerPage + 1}
               </span>{" "}
-              -{" "}
-              <span className="font-medium text-text-primary">
+              {t("adminReports", "of", language)}{" "}
+              <span className="font-medium text-text-primary dark:text-gray-100 transition-colors duration-300">
                 {Math.min(currentPage * itemsPerPage, filteredVisits.length)}
               </span>{" "}
-              dari{" "}
-              <span className="font-medium text-text-primary">
+              {t("adminReports", "of", language)}{" "}
+              <span className="font-medium text-text-primary dark:text-gray-100 transition-colors duration-300">
                 {filteredVisits.length}
               </span>{" "}
-              pengunjung
+              {t("adminVisits", "visitorsUnit", language)}
             </p>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-admin-border text-sm font-medium text-text-secondary hover:bg-admin-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-admin-border dark:border-gray-600 text-sm font-medium text-text-secondary dark:text-gray-400 hover:bg-admin-hover dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-300"
               >
-                <ChevronLeft className="w-4 h-4" /> Sebelumnya
+                <ChevronLeft className="w-4 h-4" />{" "}
+                {t("common", "prev", language)}
               </button>
               <button
                 onClick={() =>
                   setCurrentPage((p) => Math.min(totalPages, p + 1))
                 }
                 disabled={currentPage === totalPages}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-admin-border text-sm font-medium text-text-secondary hover:bg-admin-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-admin-border dark:border-gray-600 text-sm font-medium text-text-secondary dark:text-gray-400 hover:bg-admin-hover dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-300"
               >
-                Selanjutnya <ChevronRight className="w-4 h-4" />
+                {t("common", "next", language)}{" "}
+                <ChevronRight className="w-4 h-4" />
               </button>
             </div>
           </div>
         )}
       </div>
 
-      {/* ==========================================
-          MODAL DETAIL UNIFIED (Lengkap + Peta Rute)
-      ========================================== */}
+      {/* MODAL DETAIL UNIFIED */}
       <Modal
         isOpen={!!selectedVisit}
         onClose={closeDetail}
-        title={`Detail Kunjungan #${String(selectedVisit?.id).padStart(4, "0")}`}
+        title={`${t("adminVisits", "detailModalTitle", language)}${String(selectedVisit?.id).padStart(4, "0")}`}
         size="lg"
       >
         {detailLoading ? (
           <div className="flex justify-center py-12">
-            <Loader2 className="w-8 h-8 text-forest animate-spin" />
+            <Loader2 className="w-8 h-8 text-forest dark:text-sand animate-spin transition-colors duration-300" />
           </div>
         ) : visitDetail ? (
           <div className="space-y-6">
-            {/* Info Grid Lengkap */}
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-              <div className="bg-admin-bg rounded-lg p-3">
-                <p className="text-[10px] font-semibold text-text-secondary uppercase tracking-wider mb-1">
-                  Token Sesi
+              <div className="bg-admin-bg dark:bg-gray-700 rounded-lg p-3 transition-colors duration-300">
+                <p className="text-[10px] font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-1 transition-colors duration-300">
+                  {t("adminVisits", "colToken", language)}
                 </p>
-                <code className="text-xs font-mono text-text-primary break-all">
+                <code className="text-xs font-mono text-text-primary dark:text-gray-100 break-all transition-colors duration-300">
                   {visitDetail.session_token}
                 </code>
               </div>
-              <div className="bg-admin-bg rounded-lg p-3">
-                <p className="text-[10px] font-semibold text-text-secondary uppercase tracking-wider mb-1">
-                  Asal Daerah
+              <div className="bg-admin-bg dark:bg-gray-700 rounded-lg p-3 transition-colors duration-300">
+                <p className="text-[10px] font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-1 transition-colors duration-300">
+                  {t("adminVisits", "colOrigin", language)}
                 </p>
-                <p className="text-sm text-text-primary font-medium">
+                <p className="text-sm text-text-primary dark:text-gray-100 font-medium transition-colors duration-300">
                   {visitDetail.origin_region || "-"}
                 </p>
               </div>
-              <div className="bg-admin-bg rounded-lg p-3">
-                <p className="text-[10px] font-semibold text-text-secondary uppercase tracking-wider mb-1">
-                  Jumlah Rombongan
+              <div className="bg-admin-bg dark:bg-gray-700 rounded-lg p-3 transition-colors duration-300">
+                <p className="text-[10px] font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-1 transition-colors duration-300">
+                  {t("adminVisits", "colGroup", language)}
                 </p>
-                <p className="text-sm text-text-primary font-medium">
-                  {visitDetail.group_size} orang
+                <p className="text-sm text-text-primary dark:text-gray-100 font-medium transition-colors duration-300">
+                  {visitDetail.group_size}{" "}
+                  {t("adminVisits", "groupUnit", language)}
                 </p>
               </div>
-              <div className="bg-admin-bg rounded-lg p-3">
-                <p className="text-[10px] font-semibold text-text-secondary uppercase tracking-wider mb-1">
-                  Check-in
+              <div className="bg-admin-bg dark:bg-gray-700 rounded-lg p-3 transition-colors duration-300">
+                <p className="text-[10px] font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-1 transition-colors duration-300">
+                  {t("adminVisits", "colCheckin", language)}
                 </p>
-                <p className="text-sm text-text-primary font-medium">
+                <p className="text-sm text-text-primary dark:text-gray-100 font-medium transition-colors duration-300">
                   {formatDateTime(visitDetail.start_time)}
                 </p>
               </div>
-              <div className="bg-admin-bg rounded-lg p-3">
-                <p className="text-[10px] font-semibold text-text-secondary uppercase tracking-wider mb-1">
-                  Check-out
+              <div className="bg-admin-bg dark:bg-gray-700 rounded-lg p-3 transition-colors duration-300">
+                <p className="text-[10px] font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-1 transition-colors duration-300">
+                  {t("adminVisits", "checkoutLabel", language)}
                 </p>
-                <p className="text-sm text-text-primary font-medium">
+                <p className="text-sm text-text-primary dark:text-gray-100 font-medium transition-colors duration-300">
                   {visitDetail.end_time
                     ? formatDateTime(visitDetail.end_time)
-                    : "Belum check-out"}
+                    : t("adminVisits", "notCheckedOut", language)}
                 </p>
               </div>
-              <div className="bg-admin-bg rounded-lg p-3">
-                <p className="text-[10px] font-semibold text-text-secondary uppercase tracking-wider mb-1">
-                  Total Durasi
+              <div className="bg-admin-bg dark:bg-gray-700 rounded-lg p-3 transition-colors duration-300">
+                <p className="text-[10px] font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-1 transition-colors duration-300">
+                  {t("adminVisits", "totalDurationLabel", language)}
                 </p>
-                <p className="text-sm text-text-primary font-bold">
+                <p className="text-sm text-text-primary dark:text-gray-100 font-bold transition-colors duration-300">
                   {visitDetail.status === "ongoing" ? (
                     <span className="text-status-success">
-                      Sedang berlangsung
+                      {t("adminVisits", "ongoingText", language)}
                     </span>
                   ) : (
-                    `${visitDetail.total_duration_minutes} menit`
+                    `${visitDetail.total_duration_minutes} ${t("adminVisits", "minutesShort", language)}`
                   )}
                 </p>
               </div>
             </div>
 
-            {/* Feedback */}
             {visitDetail.feedback && (
-              <div className="bg-sand/5 border border-sand/20 rounded-lg p-4">
+              <div className="bg-sand/5 dark:bg-sand/10 border border-sand/20 dark:border-sand/30 rounded-lg p-4 transition-colors duration-300">
                 <div className="flex items-center gap-2 mb-2">
                   <MessageSquare className="w-4 h-4 text-sand" />
-                  <p className="text-[10px] font-semibold text-text-secondary uppercase tracking-wider">
-                    Feedback Pengunjung
+                  <p className="text-[10px] font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider transition-colors duration-300">
+                    {t("adminVisits", "feedbackTitle", language)}
                   </p>
                   <div className="ml-auto">
                     {renderStars(visitDetail.feedback.rating)}
                   </div>
                 </div>
                 {visitDetail.feedback.comments ? (
-                  <p className="text-sm text-text-primary italic">
+                  <p className="text-sm text-text-primary dark:text-gray-100 italic transition-colors duration-300">
                     "{visitDetail.feedback.comments}"
                   </p>
                 ) : (
-                  <p className="text-sm text-text-secondary italic">
-                    Tidak ada komentar tertulis.
+                  <p className="text-sm text-text-secondary dark:text-gray-400 italic transition-colors duration-300">
+                    {t("adminVisits", "noWrittenComment", language)}
                   </p>
                 )}
               </div>
             )}
 
-            {/* Route Status Banner */}
             {(() => {
               const routeStatus = getRouteStatus(visitDetail.activities);
               const isSuccess = routeStatus.status === "success";
               const isWarning = routeStatus.status === "warning";
               return (
                 <div
-                  className={`rounded-lg p-4 flex items-start gap-3 ${isSuccess ? "bg-status-success/10 border border-status-success/30" : isWarning ? "bg-status-warning/10 border border-status-warning/30" : "bg-admin-bg border border-admin-border"}`}
+                  className={`rounded-lg p-4 flex items-start gap-3 transition-colors duration-300 ${isSuccess ? "bg-status-success/10 dark:bg-status-success/20 border border-status-success/30 dark:border-status-success/40" : isWarning ? "bg-status-warning/10 dark:bg-status-warning/20 border border-status-warning/30 dark:border-status-warning/40" : "bg-admin-bg dark:bg-gray-700 border border-admin-border dark:border-gray-600"}`}
                 >
                   {isSuccess ? (
                     <CheckCircle className="w-5 h-5 text-status-success flex-shrink-0 mt-0.5" />
                   ) : isWarning ? (
                     <AlertTriangle className="w-5 h-5 text-status-warning flex-shrink-0 mt-0.5" />
                   ) : (
-                    <AlertCircle className="w-5 h-5 text-text-secondary flex-shrink-0 mt-0.5" />
+                    <AlertCircle className="w-5 h-5 text-text-secondary dark:text-gray-400 flex-shrink-0 mt-0.5 transition-colors duration-300" />
                   )}
                   <div className="flex-1">
                     <p
-                      className={`text-sm font-semibold ${isSuccess ? "text-status-success" : isWarning ? "text-status-warning" : "text-text-secondary"}`}
+                      className={`text-sm font-semibold ${isSuccess ? "text-status-success" : isWarning ? "text-status-warning" : "text-text-secondary dark:text-gray-400"} transition-colors duration-300`}
                     >
                       {isSuccess
-                        ? "On Track ✅"
+                        ? t("adminVisits", "onTrack", language)
                         : isWarning
-                          ? "Perhatian ⚠️"
-                          : "Info ℹ️"}
+                          ? t("adminVisits", "warning", language)
+                          : t("adminVisits", "info", language)}
                     </p>
-                    <p className="text-xs text-text-secondary mt-0.5">
+                    <p className="text-xs text-text-secondary dark:text-gray-400 mt-0.5 transition-colors duration-300">
                       {routeStatus.message}
                     </p>
                   </div>
@@ -813,12 +820,11 @@ const AdminVisits = () => {
               );
             })()}
 
-            {/* PETA RUTE PERJALANAN */}
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <Navigation className="w-4 h-4 text-forest" />
-                <p className="text-[10px] font-semibold text-text-secondary uppercase tracking-wider">
-                  Peta Alur Perjalanan
+                <Navigation className="w-4 h-4 text-forest dark:text-sand" />
+                <p className="text-[10px] font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider transition-colors duration-300">
+                  {t("adminVisits", "routeMapTitle", language)}
                 </p>
               </div>
               {(() => {
@@ -828,11 +834,11 @@ const AdminVisits = () => {
                 );
                 if (validActivities.length === 0) {
                   return (
-                    <div className="h-[300px] bg-admin-bg rounded-xl border border-admin-border flex items-center justify-center">
+                    <div className="h-[300px] bg-admin-bg dark:bg-gray-700 rounded-xl border border-admin-border dark:border-gray-600 flex items-center justify-center transition-colors duration-300">
                       <div className="text-center">
-                        <MapPin className="w-8 h-8 text-text-secondary mx-auto mb-2" />
-                        <p className="text-sm text-text-secondary">
-                          Tidak ada data koordinat untuk ditampilkan di peta
+                        <MapPin className="w-8 h-8 text-text-secondary dark:text-gray-400 mx-auto mb-2 transition-colors duration-300" />
+                        <p className="text-sm text-text-secondary dark:text-gray-400 transition-colors duration-300">
+                          {t("adminVisits", "noCoordsMap", language)}
                         </p>
                       </div>
                     </div>
@@ -855,7 +861,7 @@ const AdminVisits = () => {
                     : null;
 
                 return (
-                  <div className="h-[350px] rounded-xl border border-admin-border overflow-hidden relative z-0">
+                  <div className="h-[350px] rounded-xl border border-admin-border dark:border-gray-600 overflow-hidden relative z-0 transition-colors duration-300">
                     <MapContainer
                       center={[avgLat, avgLng]}
                       zoom={16}
@@ -890,14 +896,15 @@ const AdminVisits = () => {
                         >
                           <Popup>
                             <div className="text-center min-w-[140px]">
-                              <p className="font-semibold text-sm text-text-primary">
+                              <p className="font-semibold text-sm text-text-primary dark:text-gray-100 transition-colors duration-300">
                                 {act.destination_name}
                               </p>
-                              <p className="text-xs text-text-secondary">
-                                Tiba: {formatTime(act.arrival_time)}
+                              <p className="text-xs text-text-secondary dark:text-gray-400 transition-colors duration-300">
+                                {t("adminVisits", "arrived", language)}{" "}
+                                {formatTime(act.arrival_time)}
                               </p>
                               {act.duration_minutes > 0 && (
-                                <p className="text-xs font-semibold text-forest mt-1">
+                                <p className="text-xs font-semibold text-forest dark:text-sand mt-1 transition-colors duration-300">
                                   ⏱️ {formatDuration(act.duration_minutes)}
                                 </p>
                               )}
@@ -913,9 +920,9 @@ const AdminVisits = () => {
                           <Popup>
                             <div className="text-center min-w-[140px]">
                               <p className="font-bold text-sm text-status-danger">
-                                📍 Posisi Saat Ini
+                                {t("adminVisits", "posNow", language)}
                               </p>
-                              <p className="text-xs text-text-secondary mt-1">
+                              <p className="text-xs text-text-secondary dark:text-gray-400 mt-1 transition-colors duration-300">
                                 {currentActivity?.destination_name}
                               </p>
                             </div>
@@ -923,26 +930,26 @@ const AdminVisits = () => {
                         </Marker>
                       )}
                     </MapContainer>
-                    <div className="absolute bottom-3 left-3 bg-white/95 backdrop-blur p-2.5 rounded-lg shadow-soft border border-admin-border z-[1000]">
-                      <p className="text-[10px] font-semibold text-text-primary mb-1.5">
-                        Legenda
+                    <div className="absolute bottom-3 left-3 bg-white/95 dark:bg-gray-800/95 backdrop-blur p-2.5 rounded-lg shadow-soft border border-admin-border dark:border-gray-700 z-[1000] transition-colors duration-300">
+                      <p className="text-[10px] font-semibold text-text-primary dark:text-gray-100 mb-1.5 transition-colors duration-300">
+                        {t("adminVisits", "legendTitle", language)}
                       </p>
-                      <div className="space-y-1 text-[10px] text-text-secondary">
+                      <div className="space-y-1 text-[10px] text-text-secondary dark:text-gray-400 transition-colors duration-300">
                         <div className="flex items-center gap-2">
                           <span className="w-2.5 h-2.5 rounded-full bg-[#C75B55]"></span>{" "}
-                          Posisi Saat Ini
+                          {t("adminVisits", "posNow", language)}
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="w-2.5 h-2.5 rounded-full bg-[#36845B]"></span>{" "}
-                          Lokasi Terakhir
+                          {t("adminVisits", "lastLoc", language)}
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="w-2.5 h-2.5 rounded-full bg-[#183D32]"></span>{" "}
-                          Lokasi Dikunjungi
+                          {t("adminVisits", "visitedLoc", language)}
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="w-4 h-0.5 bg-[#36845B] border-dashed"></span>{" "}
-                          Rute Dilalui
+                          {t("adminVisits", "routePath", language)}
                         </div>
                       </div>
                     </div>
@@ -951,24 +958,25 @@ const AdminVisits = () => {
               })()}
             </div>
 
-            {/* Timeline Aktivitas */}
             <div>
               <div className="flex items-center gap-2 mb-4">
-                <Route className="w-4 h-4 text-forest" />
-                <p className="text-[10px] font-semibold text-text-secondary uppercase tracking-wider">
-                  Rute Perjalanan ({visitDetail.activities.length} lokasi)
+                <Route className="w-4 h-4 text-forest dark:text-sand" />
+                <p className="text-[10px] font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider transition-colors duration-300">
+                  {t("adminVisits", "timelineTitle", language)} (
+                  {visitDetail.activities.length}{" "}
+                  {t("adminVisits", "locUnit", language)})
                 </p>
               </div>
               {visitDetail.activities.length === 0 ? (
-                <div className="text-center py-8 bg-admin-bg rounded-lg">
-                  <MapPin className="w-8 h-8 text-text-secondary mx-auto mb-2" />
-                  <p className="text-sm text-text-secondary">
-                    Belum ada aktivitas tercatat
+                <div className="text-center py-8 bg-admin-bg dark:bg-gray-700 rounded-lg transition-colors duration-300">
+                  <MapPin className="w-8 h-8 text-text-secondary dark:text-gray-400 mx-auto mb-2 transition-colors duration-300" />
+                  <p className="text-sm text-text-secondary dark:text-gray-400 transition-colors duration-300">
+                    {t("adminVisits", "noActivity", language)}
                   </p>
                 </div>
               ) : (
                 <div className="relative pl-6 space-y-4">
-                  <div className="absolute left-[11px] top-2 bottom-2 w-0.5 bg-admin-border" />
+                  <div className="absolute left-[11px] top-2 bottom-2 w-0.5 bg-admin-border dark:border-gray-600 transition-colors duration-300" />
                   {visitDetail.activities
                     .sort((a, b) => a.sequence_order - b.sequence_order)
                     .map((activity, idx) => (
@@ -980,31 +988,34 @@ const AdminVisits = () => {
                         className="relative"
                       >
                         <div
-                          className={`absolute -left-[22px] top-1 w-5 h-5 rounded-full border-2 border-white shadow-sm flex items-center justify-center ${idx === 0 ? "bg-status-success" : idx === visitDetail.activities.length - 1 ? "bg-status-danger" : "bg-forest"}`}
+                          className={`absolute -left-[22px] top-1 w-5 h-5 rounded-full border-2 border-white dark:border-gray-800 shadow-sm flex items-center justify-center transition-colors duration-300 ${idx === 0 ? "bg-status-success" : idx === visitDetail.activities.length - 1 ? "bg-status-danger" : "bg-forest dark:bg-sand"}`}
                         >
-                          <span className="text-[9px] font-bold text-white">
+                          <span className="text-[9px] font-bold text-white dark:text-forest-deep">
                             {idx + 1}
                           </span>
                         </div>
-                        <div className="bg-admin-bg rounded-lg p-3 border border-admin-border">
+                        <div className="bg-admin-bg dark:bg-gray-700 rounded-lg p-3 border border-admin-border dark:border-gray-600 transition-colors duration-300">
                           <div className="flex items-start justify-between gap-2 mb-1">
-                            <h4 className="text-sm font-semibold text-text-primary">
+                            <h4 className="text-sm font-semibold text-text-primary dark:text-gray-100 transition-colors duration-300">
                               {activity.destination_name}
                             </h4>
                             {activity.duration_minutes > 0 && (
-                              <span className="text-xs font-semibold text-forest bg-forest/10 px-2 py-0.5 rounded">
-                                {activity.duration_minutes} mnt
+                              <span className="text-xs font-semibold text-forest dark:text-sand bg-forest/10 dark:bg-forest/20 px-2 py-0.5 rounded transition-colors duration-300">
+                                {activity.duration_minutes}{" "}
+                                {t("adminVisits", "minutesShort", language)}
                               </span>
                             )}
                           </div>
-                          <div className="flex items-center gap-3 text-xs text-text-secondary">
+                          <div className="flex items-center gap-3 text-xs text-text-secondary dark:text-gray-400 transition-colors duration-300">
                             <span className="flex items-center gap-1">
-                              <Clock className="w-3 h-3" /> Tiba:{" "}
+                              <Clock className="w-3 h-3" />{" "}
+                              {t("adminVisits", "arrived", language)}{" "}
                               {formatTime(activity.arrival_time)}
                             </span>
                             {activity.departure_time && (
                               <span className="flex items-center gap-1">
-                                <Calendar className="w-3 h-3" /> Keluar:{" "}
+                                <Calendar className="w-3 h-3" />{" "}
+                                {t("adminVisits", "departed", language)}{" "}
                                 {formatTime(activity.departure_time)}
                               </span>
                             )}
@@ -1012,7 +1023,7 @@ const AdminVisits = () => {
                               visitDetail.status === "ongoing" && (
                                 <span className="flex items-center gap-1 text-status-success">
                                   <span className="w-1.5 h-1.5 bg-status-success rounded-full animate-pulse" />{" "}
-                                  Sedang di lokasi
+                                  {t("adminVisits", "currentlyHere", language)}
                                 </span>
                               )}
                           </div>

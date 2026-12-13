@@ -2,34 +2,42 @@ import { Outlet, useLocation } from "react-router-dom";
 import { useState } from "react";
 import AdminSidebar from "../components/admin/AdminSidebar";
 import AdminTopbar from "../components/admin/AdminTopbar";
+import { useAppSettings } from "../context/AppSettingsContext";
+import { t } from "../locales/translations";
 
 const AdminLayout = () => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+  const { language } = useAppSettings();
 
   const getPageTitle = () => {
     const path = location.pathname;
-    if (path === "/admin" || path === "/admin/") return "Dashboard";
-    if (path.includes("destinations")) return "Data Destinasi";
-    if (path.includes("qrcodes")) return "Manajemen QR Code";
-    if (path.includes("facilities")) return "Data Fasilitas";
-    if (path.includes("visits")) return "Monitoring Kunjungan";
-    if (path.includes("map")) return "Peta Persebaran";
-    if (path.includes("messages")) return "Pesan Masuk";
-    if (path.includes("visitors")) return "Data Pengunjung";
-    if (path.includes("analytics")) return "Analisis Kunjungan";
-    if (path.includes("predictions")) return "Prediksi AI";
-    if (path.includes("recommendations")) return "Rekomendasi AI";
-    if (path.includes("sustainability")) return "Pariwisata Berkelanjutan";
-    if (path.includes("reports")) return "Laporan";
-    if (path.includes("content")) return "Manajemen Konten";
-    if (path.includes("settings")) return "Pengaturan Sistem";
-    return "Admin Panel";
+    if (path === "/admin" || path === "/admin/")
+      return t("nav", "adminDashboard", language);
+    if (path.includes("destinations"))
+      return t("nav", "adminDestinations", language);
+    if (path.includes("qrcodes")) return t("nav", "adminQRCodes", language);
+    if (path.includes("facilities"))
+      return t("nav", "adminFacilities", language);
+    if (path.includes("visits")) return t("nav", "adminVisits", language);
+    if (path.includes("map")) return t("nav", "adminMap", language);
+    if (path.includes("messages")) return t("nav", "adminMessages", language);
+    if (path.includes("analytics")) return t("nav", "adminAnalytics", language);
+    if (path.includes("predictions"))
+      return t("nav", "adminPredictions", language);
+    if (path.includes("recommendations"))
+      return t("nav", "adminRecommendations", language);
+    if (path.includes("sustainability"))
+      return t("nav", "adminSustainability", language);
+    if (path.includes("reports")) return t("nav", "adminReports", language);
+    if (path.includes("content")) return t("nav", "adminContent", language);
+    if (path.includes("settings")) return t("nav", "adminSettings", language);
+    return t("nav", "adminPanel", language);
   };
 
   return (
-    <div className="min-h-screen bg-admin-bg flex font-body">
+    <div className="min-h-screen bg-admin-bg dark:bg-gray-900 flex font-body transition-colors duration-300">
       <AdminSidebar
         isCollapsed={isCollapsed}
         onToggle={() => setIsCollapsed(!isCollapsed)}

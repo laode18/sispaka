@@ -22,8 +22,11 @@ import StatusBadge from "../../components/admin/StatusBadge";
 import MapPicker from "../../components/admin/MapPicker";
 import { adminAPI } from "../../services/api";
 import { getFullImageUrl } from "../../utils/helpers";
+import { useAppSettings } from "../../context/AppSettingsContext";
+import { t } from "../../locales/translations";
 
 const AdminDestinations = () => {
+  const { language } = useAppSettings();
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -55,7 +58,7 @@ const AdminDestinations = () => {
       const res = await adminAPI.getDestinations();
       setData(res.data || []);
     } catch (error) {
-      toast.error("Gagal memuat data destinasi.");
+      toast.error(t("adminDestinations", "loadFail", language));
       console.error("Fetch error:", error);
     } finally {
       setLoading(false);
@@ -64,7 +67,7 @@ const AdminDestinations = () => {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [language]);
 
   const filteredData = useMemo(() => {
     return data.filter((item) => {
@@ -87,9 +90,7 @@ const AdminDestinations = () => {
     e.preventDefault();
 
     if (!formData.latitude || !formData.longitude) {
-      return toast.error(
-        "Silakan pilih lokasi destinasi di peta terlebih dahulu.",
-      );
+      return toast.error(t("adminDestinations", "coordsWarn", language));
     }
 
     setIsSubmitting(true);
@@ -112,17 +113,20 @@ const AdminDestinations = () => {
     try {
       if (selectedDest) {
         await adminAPI.updateDestination(selectedDest.id, payload);
-        toast.success("✅ Destinasi berhasil diperbarui!");
+        toast.success(t("adminDestinations", "updateSuccess", language));
       } else {
         await adminAPI.createDestination(payload);
-        toast.success("✅ Destinasi baru berhasil ditambahkan!");
+        toast.success(t("adminDestinations", "createSuccess", language));
       }
       setIsFormModalOpen(false);
       resetForm();
       fetchData();
     } catch (error) {
       console.error("Submit error:", error.response?.data || error);
-      toast.error(error.response?.data?.detail || "Gagal menyimpan data.");
+      toast.error(
+        error.response?.data?.detail ||
+          t("adminDestinations", "saveFail", language),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -133,13 +137,13 @@ const AdminDestinations = () => {
     setIsSubmitting(true);
     try {
       await adminAPI.deleteDestination(selectedDest.id);
-      toast.success("✅ Destinasi berhasil dinonaktifkan.");
+      toast.success(t("adminDestinations", "deactivateSuccess", language));
       setIsDeleteModalOpen(false);
       setSelectedDest(null);
       fetchData();
     } catch (error) {
       console.error("Delete error:", error);
-      toast.error("Gagal menghapus data.");
+      toast.error(t("adminDestinations", "deactivateFail", language));
     } finally {
       setIsSubmitting(false);
     }
@@ -198,21 +202,25 @@ const AdminDestinations = () => {
   };
 
   const getStatusLabel = (status) => {
-    if (status === "active") return "Aktif";
-    if (status === "maintenance") return "Perawatan";
-    return "Tutup";
+    if (status === "active")
+      return t("adminDestinations", "statusActive", language);
+    if (status === "maintenance")
+      return t("adminDestinations", "statusMaintenance", language);
+    return t("adminDestinations", "statusClosed", language);
   };
 
-  // ✅ HELPER: Memecah string fasilitas menjadi array badge
   const renderFacilityBadges = (facilitiesString) => {
     if (!facilitiesString || facilitiesString.trim() === "") {
-      return <span className="text-xs text-text-secondary italic">-</span>;
+      return (
+        <span className="text-xs text-text-secondary dark:text-gray-400 italic transition-colors duration-300">
+          -
+        </span>
+      );
     }
-    // Pecah berdasarkan koma, hapus spasi berlebih, dan render sebagai badge
     return facilitiesString.split(",").map((facility, index) => (
       <span
         key={index}
-        className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-admin-bg border border-admin-border text-text-secondary"
+        className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-admin-bg dark:bg-gray-700 border border-admin-border dark:border-gray-600 text-text-secondary dark:text-gray-300 transition-colors duration-300"
       >
         {facility.trim()}
       </span>
@@ -222,72 +230,84 @@ const AdminDestinations = () => {
   return (
     <div>
       <PageHeader
-        title="Data Destinasi"
-        description="Kelola informasi gua, lokasi, dan fasilitas kawasan."
-        breadcrumb={[{ label: "Master Data" }, { label: "Destinasi" }]}
+        title={t("adminDestinations", "title", language)}
+        description={t("adminDestinations", "desc", language)}
+        breadcrumb={[
+          { label: t("nav", "groupMaster", language) },
+          { label: t("adminDestinations", "title", language) },
+        ]}
         action={
           <button
             onClick={openAddModal}
-            className="inline-flex items-center gap-2 bg-forest text-white px-4 py-2.5 rounded-lg text-sm font-semibold hover:bg-forest-deep transition-colors shadow-soft"
+            className="inline-flex items-center gap-2 bg-forest dark:bg-sand text-white dark:text-forest-deep px-4 py-2.5 rounded-lg text-sm font-semibold hover:bg-forest-deep dark:hover:bg-sand-light transition-colors shadow-soft duration-300"
           >
-            <Plus className="w-4 h-4" /> Tambah Destinasi
+            <Plus className="w-4 h-4" />{" "}
+            {t("adminDestinations", "addBtn", language)}
           </button>
         }
       />
 
       {/* Toolbar */}
-      <div className="bg-white rounded-xl border border-admin-border p-4 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-4 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-colors duration-300">
         <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary dark:text-gray-400 transition-colors duration-300" />
           <input
             type="text"
-            placeholder="Cari nama destinasi..."
+            placeholder={t("adminDestinations", "searchPlaceholder", language)}
             value={searchTerm}
             onChange={(e) => {
               setSearchTerm(e.target.value);
               setCurrentPage(1);
             }}
-            className="w-full pl-10 pr-4 py-2 bg-admin-bg border border-admin-border rounded-lg text-sm text-text-primary placeholder:text-text-secondary/60 focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all"
+            className="w-full pl-10 pr-4 py-2 bg-admin-bg dark:bg-gray-700 border border-admin-border dark:border-gray-600 rounded-lg text-sm text-text-primary dark:text-gray-100 placeholder:text-text-secondary/60 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-forest/20 dark:focus:ring-sand/20 focus:border-forest dark:focus:border-sand transition-all duration-300"
           />
         </div>
         <div className="relative flex-1 sm:flex-none">
-          <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary" />
+          <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary dark:text-gray-400 transition-colors duration-300" />
           <select
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value);
               setCurrentPage(1);
             }}
-            className="w-full sm:w-40 pl-10 pr-8 py-2 bg-admin-bg border border-admin-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest appearance-none cursor-pointer"
+            className="w-full sm:w-40 pl-10 pr-8 py-2 bg-admin-bg dark:bg-gray-700 border border-admin-border dark:border-gray-600 rounded-lg text-sm text-text-primary dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-forest/20 dark:focus:ring-sand/20 focus:border-forest dark:focus:border-sand appearance-none cursor-pointer transition-all duration-300"
           >
-            <option value="all">Semua Status</option>
-            <option value="active">Aktif</option>
-            <option value="maintenance">Perawatan</option>
-            <option value="closed">Tutup</option>
+            <option value="all">
+              {t("adminDestinations", "allStatus", language)}
+            </option>
+            <option value="active">
+              {t("adminDestinations", "statusActive", language)}
+            </option>
+            <option value="maintenance">
+              {t("adminDestinations", "statusMaintenance", language)}
+            </option>
+            <option value="closed">
+              {t("adminDestinations", "statusClosed", language)}
+            </option>
           </select>
         </div>
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-xl border border-admin-border overflow-hidden shadow-soft">
+      <div className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 overflow-hidden shadow-soft transition-colors duration-300">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-admin-border bg-admin-bg/50">
-                <th className="text-left text-[11px] font-semibold text-text-secondary uppercase tracking-wider px-6 py-3.5">
-                  Destinasi
+              <tr className="border-b border-admin-border dark:border-gray-700 bg-admin-bg/50 dark:bg-gray-900/50 transition-colors duration-300">
+                <th className="text-left text-[11px] font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider px-6 py-3.5 transition-colors duration-300">
+                  {t("adminDestinations", "colDest", language)}
                 </th>
-                <th className="text-left text-[11px] font-semibold text-text-secondary uppercase tracking-wider px-6 py-3.5">
-                  Fasilitas
+                <th className="text-left text-[11px] font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider px-6 py-3.5 transition-colors duration-300">
+                  {t("adminDestinations", "colFacilities", language)}
                 </th>
-                <th className="text-center text-[11px] font-semibold text-text-secondary uppercase tracking-wider px-6 py-3.5 hidden sm:table-cell">
-                  Durasi
+                <th className="text-center text-[11px] font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider px-6 py-3.5 hidden sm:table-cell transition-colors duration-300">
+                  {t("adminDestinations", "colDuration", language)}
                 </th>
-                <th className="text-center text-[11px] font-semibold text-text-secondary uppercase tracking-wider px-6 py-3.5">
-                  Status
+                <th className="text-center text-[11px] font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider px-6 py-3.5 transition-colors duration-300">
+                  {t("adminDestinations", "colStatus", language)}
                 </th>
-                <th className="text-right text-[11px] font-semibold text-text-secondary uppercase tracking-wider px-6 py-3.5">
-                  Aksi
+                <th className="text-right text-[11px] font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider px-6 py-3.5 transition-colors duration-300">
+                  {t("adminDestinations", "colAction", language)}
                 </th>
               </tr>
             </thead>
@@ -295,20 +315,20 @@ const AdminDestinations = () => {
               {loading ? (
                 <tr>
                   <td colSpan="5" className="px-6 py-12 text-center">
-                    <Loader2 className="w-6 h-6 text-forest animate-spin mx-auto mb-2" />
-                    <p className="text-sm text-text-secondary">
-                      Memuat data...
+                    <Loader2 className="w-6 h-6 text-forest dark:text-sand animate-spin mx-auto mb-2 transition-colors duration-300" />
+                    <p className="text-sm text-text-secondary dark:text-gray-400 transition-colors duration-300">
+                      {t("common", "loading", language)}
                     </p>
                   </td>
                 </tr>
               ) : paginatedData.length === 0 ? (
                 <tr>
                   <td colSpan="5" className="px-6 py-12 text-center">
-                    <div className="w-12 h-12 bg-admin-bg rounded-full flex items-center justify-center mx-auto mb-3">
-                      <MapPin className="w-5 h-5 text-text-secondary" />
+                    <div className="w-12 h-12 bg-admin-bg dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-3 transition-colors duration-300">
+                      <MapPin className="w-5 h-5 text-text-secondary dark:text-gray-400 transition-colors duration-300" />
                     </div>
-                    <p className="text-sm font-medium text-text-primary">
-                      Tidak ada data ditemukan
+                    <p className="text-sm font-medium text-text-primary dark:text-gray-100 transition-colors duration-300">
+                      {t("adminDestinations", "noData", language)}
                     </p>
                   </td>
                 </tr>
@@ -320,11 +340,11 @@ const AdminDestinations = () => {
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
-                      className="border-b border-admin-border last:border-0 hover:bg-admin-hover/50 transition-colors"
+                      className="border-b border-admin-border dark:border-gray-700 last:border-0 hover:bg-admin-hover/50 dark:hover:bg-gray-700/50 transition-colors duration-300"
                     >
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-lg overflow-hidden bg-admin-bg flex-shrink-0 border border-admin-border">
+                          <div className="w-10 h-10 rounded-lg overflow-hidden bg-admin-bg dark:bg-gray-700 flex-shrink-0 border border-admin-border dark:border-gray-600 transition-colors duration-300">
                             <img
                               src={
                                 dest.image_url
@@ -340,14 +360,13 @@ const AdminDestinations = () => {
                             />
                           </div>
                           <div className="min-w-0">
-                            <p className="text-sm font-medium text-text-primary truncate">
+                            <p className="text-sm font-medium text-text-primary dark:text-gray-100 truncate transition-colors duration-300">
                               {dest.name}
                             </p>
                           </div>
                         </div>
                       </td>
 
-                      {/* ✅ KOLOM FASILITAS DENGAN BADGE */}
                       <td className="px-6 py-4">
                         <div className="flex flex-wrap gap-1.5">
                           {renderFacilityBadges(dest.facilities)}
@@ -355,9 +374,10 @@ const AdminDestinations = () => {
                       </td>
 
                       <td className="px-6 py-4 hidden sm:table-cell text-center">
-                        <div className="inline-flex items-center gap-1.5 text-sm text-text-secondary">
+                        <div className="inline-flex items-center gap-1.5 text-sm text-text-secondary dark:text-gray-400 transition-colors duration-300">
                           <Clock className="w-3.5 h-3.5" />{" "}
-                          {dest.estimated_duration} mnt
+                          {dest.estimated_duration}{" "}
+                          {t("common", "minutes", language)}
                         </div>
                       </td>
                       <td className="px-6 py-4 text-center">
@@ -370,8 +390,12 @@ const AdminDestinations = () => {
                         <div className="flex items-center justify-end gap-1">
                           <button
                             onClick={() => openEditModal(dest)}
-                            className="p-2 rounded-lg text-text-secondary hover:text-forest hover:bg-forest/5 transition-colors"
-                            title="Edit"
+                            className="p-2 rounded-lg text-text-secondary dark:text-gray-400 hover:text-forest dark:hover:text-sand hover:bg-forest/5 dark:hover:bg-forest/20 transition-colors duration-300"
+                            title={t(
+                              "adminDestinations",
+                              "editTooltip",
+                              language,
+                            )}
                           >
                             <Edit3 className="w-4 h-4" />
                           </button>
@@ -380,8 +404,12 @@ const AdminDestinations = () => {
                               setSelectedDest(dest);
                               setIsDeleteModalOpen(true);
                             }}
-                            className="p-2 rounded-lg text-text-secondary hover:text-status-danger hover:bg-status-danger/5 transition-colors"
-                            title="Hapus"
+                            className="p-2 rounded-lg text-text-secondary dark:text-gray-400 hover:text-status-danger hover:bg-status-danger/5 dark:hover:bg-status-danger/20 transition-colors duration-300"
+                            title={t(
+                              "adminDestinations",
+                              "deleteTooltip",
+                              language,
+                            )}
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -397,38 +425,40 @@ const AdminDestinations = () => {
 
         {/* Pagination */}
         {filteredData.length > 0 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between px-6 py-4 border-t border-admin-border bg-white gap-3">
-            <p className="text-xs text-text-secondary">
-              Menampilkan{" "}
-              <span className="font-medium text-text-primary">
+          <div className="flex flex-col sm:flex-row items-center justify-between px-6 py-4 border-t border-admin-border dark:border-gray-700 bg-white dark:bg-gray-800 gap-3 transition-colors duration-300">
+            <p className="text-xs text-text-secondary dark:text-gray-400 transition-colors duration-300">
+              {t("adminDestinations", "showing", language)}{" "}
+              <span className="font-medium text-text-primary dark:text-gray-100 transition-colors duration-300">
                 {(currentPage - 1) * itemsPerPage + 1}
               </span>{" "}
-              -{" "}
-              <span className="font-medium text-text-primary">
+              {t("adminDestinations", "of", language)}{" "}
+              <span className="font-medium text-text-primary dark:text-gray-100 transition-colors duration-300">
                 {Math.min(currentPage * itemsPerPage, filteredData.length)}
               </span>{" "}
-              dari{" "}
-              <span className="font-medium text-text-primary">
+              {t("adminDestinations", "of", language)}{" "}
+              <span className="font-medium text-text-primary dark:text-gray-100 transition-colors duration-300">
                 {filteredData.length}
               </span>{" "}
-              data
+              {t("adminDestinations", "dataUnit", language)}
             </p>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-admin-border text-sm font-medium text-text-secondary hover:bg-admin-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-admin-border dark:border-gray-600 text-sm font-medium text-text-secondary dark:text-gray-400 hover:bg-admin-hover dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-300"
               >
-                <ChevronLeft className="w-4 h-4" /> Sebelumnya
+                <ChevronLeft className="w-4 h-4" />{" "}
+                {t("adminDestinations", "prev", language)}
               </button>
               <button
                 onClick={() =>
                   setCurrentPage((p) => Math.min(totalPages, p + 1))
                 }
                 disabled={currentPage === totalPages}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-admin-border text-sm font-medium text-text-secondary hover:bg-admin-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-admin-border dark:border-gray-600 text-sm font-medium text-text-secondary dark:text-gray-400 hover:bg-admin-hover dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-300"
               >
-                Selanjutnya <ChevronRight className="w-4 h-4" />
+                {t("adminDestinations", "next", language)}{" "}
+                <ChevronRight className="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -439,14 +469,18 @@ const AdminDestinations = () => {
       <Modal
         isOpen={isFormModalOpen}
         onClose={() => setIsFormModalOpen(false)}
-        title={selectedDest ? "Edit Destinasi" : "Tambah Destinasi Baru"}
+        title={
+          selectedDest
+            ? t("adminDestinations", "editModal", language)
+            : t("adminDestinations", "addModal", language)
+        }
         onConfirm={handleFormSubmit}
         confirmText={
           isSubmitting
-            ? "Menyimpan..."
+            ? t("adminDestinations", "saving", language)
             : selectedDest
-              ? "Simpan Perubahan"
-              : "Tambahkan"
+              ? t("adminDestinations", "saveChanges", language)
+              : t("adminDestinations", "addSubmit", language)
         }
         loading={isSubmitting}
         size="lg"
@@ -454,8 +488,8 @@ const AdminDestinations = () => {
         <form id="dest-form" onSubmit={handleFormSubmit} className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                Nama Destinasi *
+              <label className="block text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-1.5 transition-colors duration-300">
+                {t("adminDestinations", "nameLabel", language)}
               </label>
               <input
                 type="text"
@@ -464,14 +498,18 @@ const AdminDestinations = () => {
                 onChange={(e) =>
                   setFormData({ ...formData, name: e.target.value })
                 }
-                className="w-full px-3.5 py-2.5 bg-white border border-admin-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all"
-                placeholder="Contoh: Gua Liangkobori Utama"
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-gray-700 border border-admin-border dark:border-gray-600 rounded-lg text-sm text-text-primary dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-forest/20 dark:focus:ring-sand/20 focus:border-forest dark:focus:border-sand transition-all duration-300"
+                placeholder={t(
+                  "adminDestinations",
+                  "namePlaceholder",
+                  language,
+                )}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                Estimasi Durasi (Menit) *
+              <label className="block text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-1.5 transition-colors duration-300">
+                {t("adminDestinations", "durationLabel", language)}
               </label>
               <input
                 type="number"
@@ -484,32 +522,37 @@ const AdminDestinations = () => {
                     estimated_duration: e.target.value,
                   })
                 }
-                className="w-full px-3.5 py-2.5 bg-white border border-admin-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all"
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-gray-700 border border-admin-border dark:border-gray-600 rounded-lg text-sm text-text-primary dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-forest/20 dark:focus:ring-sand/20 focus:border-forest dark:focus:border-sand transition-all duration-300"
                 placeholder="45"
               />
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                Status
+              <label className="block text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-1.5 transition-colors duration-300">
+                {t("adminDestinations", "statusLabel", language)}
               </label>
               <select
                 value={formData.status}
                 onChange={(e) =>
                   setFormData({ ...formData, status: e.target.value })
                 }
-                className="w-full px-3.5 py-2.5 bg-white border border-admin-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all"
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-gray-700 border border-admin-border dark:border-gray-600 rounded-lg text-sm text-text-primary dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-forest/20 dark:focus:ring-sand/20 focus:border-forest dark:focus:border-sand transition-all duration-300"
               >
-                <option value="active">Aktif</option>
-                <option value="maintenance">Dalam Perawatan</option>
-                <option value="closed">Tutup Sementara</option>
+                <option value="active">
+                  {t("adminDestinations", "statusActive", language)}
+                </option>
+                <option value="maintenance">
+                  {t("adminDestinations", "statusMaintFull", language)}
+                </option>
+                <option value="closed">
+                  {t("adminDestinations", "statusClosedFull", language)}
+                </option>
               </select>
             </div>
 
-            {/* ✅ FIELD TERPISAH: INFORMASI SEJARAH */}
             <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                Informasi Sejarah (Opsional)
+              <label className="block text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-1.5 transition-colors duration-300">
+                {t("adminDestinations", "historyLabel", language)}
               </label>
               <textarea
                 rows="3"
@@ -517,15 +560,18 @@ const AdminDestinations = () => {
                 onChange={(e) =>
                   setFormData({ ...formData, history_info: e.target.value })
                 }
-                className="w-full px-3.5 py-2.5 bg-white border border-admin-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all resize-none"
-                placeholder="Contoh: Memiliki lukisan cadas berusia 2000 tahun yang dilindungi..."
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-gray-700 border border-admin-border dark:border-gray-600 rounded-lg text-sm text-text-primary dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-forest/20 dark:focus:ring-sand/20 focus:border-forest dark:focus:border-sand transition-all duration-300 resize-none"
+                placeholder={t(
+                  "adminDestinations",
+                  "historyPlaceholder",
+                  language,
+                )}
               />
             </div>
 
-            {/* ✅ FIELD TERPISAH: FASILITAS */}
             <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                Fasilitas yang Tersedia
+              <label className="block text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-1.5 transition-colors duration-300">
+                {t("adminDestinations", "facilitiesLabel", language)}
               </label>
               <input
                 type="text"
@@ -533,19 +579,21 @@ const AdminDestinations = () => {
                 onChange={(e) =>
                   setFormData({ ...formData, facilities: e.target.value })
                 }
-                className="w-full px-3.5 py-2.5 bg-white border border-admin-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all"
-                placeholder="Pisahkan dengan koma. Contoh: Toilet, Parkir, Musholla, Jalur Setapak"
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-gray-700 border border-admin-border dark:border-gray-600 rounded-lg text-sm text-text-primary dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-forest/20 dark:focus:ring-sand/20 focus:border-forest dark:focus:border-sand transition-all duration-300"
+                placeholder={t(
+                  "adminDestinations",
+                  "facilitiesPlaceholder",
+                  language,
+                )}
               />
-              <p className="text-[10px] text-text-secondary mt-1">
-                💡 Tip: Setiap kata yang dipisah koma akan otomatis menjadi
-                badge di tabel.
+              <p className="text-[10px] text-text-secondary dark:text-gray-400 mt-1 transition-colors duration-300">
+                💡 {t("adminDestinations", "facilitiesHint", language)}
               </p>
             </div>
 
-            {/* MAP PICKER */}
             <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">
-                Titik Koordinat Lokasi di Peta *
+              <label className="block text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-2 transition-colors duration-300">
+                {t("adminDestinations", "mapLabel", language)}
               </label>
               <MapPicker
                 latitude={formData.latitude}
@@ -557,12 +605,11 @@ const AdminDestinations = () => {
               />
             </div>
 
-            {/* Image Upload */}
             <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                Foto Utama
+              <label className="block text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-1.5 transition-colors duration-300">
+                {t("adminDestinations", "photoLabel", language)}
               </label>
-              <div className="relative border-2 border-dashed border-admin-border rounded-xl p-6 text-center hover:border-forest/40 hover:bg-admin-bg/50 transition-all group cursor-pointer">
+              <div className="relative border-2 border-dashed border-admin-border dark:border-gray-600 rounded-xl p-6 text-center hover:border-forest/40 dark:hover:border-sand/40 hover:bg-admin-bg/50 dark:hover:bg-gray-700/50 transition-all group cursor-pointer duration-300">
                 <input
                   type="file"
                   accept="image/*"
@@ -590,14 +637,14 @@ const AdminDestinations = () => {
                   </div>
                 ) : (
                   <div className="py-2">
-                    <div className="w-12 h-12 bg-forest/5 rounded-full flex items-center justify-center mx-auto mb-3 group-hover:bg-forest/10 transition-colors">
-                      <Upload className="w-5 h-5 text-forest" />
+                    <div className="w-12 h-12 bg-forest/5 dark:bg-forest/20 rounded-full flex items-center justify-center mx-auto mb-3 group-hover:bg-forest/10 dark:group-hover:bg-forest/30 transition-colors duration-300">
+                      <Upload className="w-5 h-5 text-forest dark:text-sand transition-colors duration-300" />
                     </div>
-                    <p className="text-sm font-medium text-text-primary">
-                      Klik untuk unggah foto
+                    <p className="text-sm font-medium text-text-primary dark:text-gray-100 transition-colors duration-300">
+                      {t("adminDestinations", "uploadClick", language)}
                     </p>
-                    <p className="text-xs text-text-secondary mt-1">
-                      PNG, JPG, WEBP (Maks. 2MB)
+                    <p className="text-xs text-text-secondary dark:text-gray-400 mt-1 transition-colors duration-300">
+                      {t("adminDestinations", "uploadHint", language)}
                     </p>
                   </div>
                 )}
@@ -611,21 +658,24 @@ const AdminDestinations = () => {
       <Modal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
-        title="Nonaktifkan Destinasi?"
+        title={t("adminDestinations", "deleteModalTitle", language)}
         onConfirm={handleDelete}
-        confirmText={isSubmitting ? "Memproses..." : "Ya, Nonaktifkan"}
-        cancelText="Batal"
+        confirmText={
+          isSubmitting
+            ? t("adminDestinations", "processing", language)
+            : t("adminDestinations", "deleteConfirmBtn", language)
+        }
+        cancelText={t("common", "cancel", language)}
         variant="danger"
         loading={isSubmitting}
         size="sm"
       >
-        <p className="text-sm text-text-secondary leading-relaxed">
-          Apakah Anda yakin ingin mengubah status{" "}
-          <span className="font-semibold text-text-primary">
+        <p className="text-sm text-text-secondary dark:text-gray-400 leading-relaxed transition-colors duration-300">
+          {t("adminDestinations", "deleteConfirmText1", language)}{" "}
+          <span className="font-semibold text-text-primary dark:text-gray-100 transition-colors duration-300">
             "{selectedDest?.name}"
           </span>{" "}
-          menjadi <strong>Tutup</strong>? Data tidak akan dihapus permanen dari
-          database.
+          {t("adminDestinations", "deleteConfirmText2", language)}
         </p>
       </Modal>
     </div>

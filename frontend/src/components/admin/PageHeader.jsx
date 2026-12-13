@@ -1,13 +1,20 @@
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useAppSettings } from "../../context/AppSettingsContext";
+import { t } from "../../locales/translations";
 
 const PageHeader = ({ title, description, breadcrumb, action }) => {
+  const { language } = useAppSettings();
+
   return (
     <div className="mb-8">
       {breadcrumb && (
-        <nav className="flex items-center gap-2 text-xs text-text-secondary mb-3">
-          <Link to="/admin" className="hover:text-forest transition-colors">
-            Dashboard
+        <nav className="flex items-center gap-2 text-xs text-text-secondary dark:text-gray-400 mb-3 transition-colors duration-300">
+          <Link
+            to="/admin"
+            className="hover:text-forest dark:hover:text-sand transition-colors duration-300"
+          >
+            {t("nav", "dashboard", language)}
           </Link>
           {breadcrumb.map((item, idx) => (
             <div key={idx} className="flex items-center gap-2">
@@ -15,12 +22,12 @@ const PageHeader = ({ title, description, breadcrumb, action }) => {
               {item.link ? (
                 <Link
                   to={item.link}
-                  className="hover:text-forest transition-colors"
+                  className="hover:text-forest dark:hover:text-sand transition-colors duration-300"
                 >
                   {item.label}
                 </Link>
               ) : (
-                <span className="text-text-primary font-medium">
+                <span className="text-text-primary dark:text-gray-100 font-medium transition-colors duration-300">
                   {item.label}
                 </span>
               )}
@@ -30,11 +37,13 @@ const PageHeader = ({ title, description, breadcrumb, action }) => {
       )}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="font-heading text-2xl font-bold text-text-primary mb-1">
+          <h1 className="font-heading text-2xl font-bold text-text-primary dark:text-gray-100 mb-1 transition-colors duration-300">
             {title}
           </h1>
           {description && (
-            <p className="text-sm text-text-secondary">{description}</p>
+            <p className="text-sm text-text-secondary dark:text-gray-400 transition-colors duration-300">
+              {description}
+            </p>
           )}
         </div>
         {action && <div>{action}</div>}

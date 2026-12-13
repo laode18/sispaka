@@ -21,46 +21,11 @@ import { toast } from "react-toastify";
 import PageHeader from "../../components/admin/PageHeader";
 import StatusBadge from "../../components/admin/StatusBadge";
 import { adminAPI } from "../../services/api";
-
-const CATEGORY_CONFIG = {
-  crowd_control: {
-    label: "Pengendalian Massa",
-    icon: Users,
-    color: "text-status-danger bg-status-danger/10 border-status-danger/20",
-  },
-  promotion: {
-    label: "Promosi & Distribusi",
-    icon: TrendingUp,
-    color: "text-status-info bg-status-info/10 border-status-info/20",
-  },
-  data_collection: {
-    label: "Pengumpulan Data",
-    icon: BarChart3,
-    color: "text-status-warning bg-status-warning/10 border-status-warning/20",
-  },
-  facility_check: {
-    label: "Pengecekan Fasilitas",
-    icon: Shield,
-    color: "text-forest bg-forest/10 border-forest/20",
-  },
-};
-
-const PRIORITY_CONFIG = {
-  high: {
-    label: "Prioritas Tinggi",
-    color: "bg-status-danger/10 text-status-danger border-status-danger/20",
-  },
-  medium: {
-    label: "Prioritas Sedang",
-    color: "bg-status-warning/10 text-status-warning border-status-warning/20",
-  },
-  low: {
-    label: "Prioritas Rendah",
-    color: "bg-status-info/10 text-status-info border-status-info/20",
-  },
-};
+import { useAppSettings } from "../../context/AppSettingsContext";
+import { t } from "../../locales/translations";
 
 const AdminRecommendations = () => {
+  const { language } = useAppSettings();
   const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState(30);
@@ -69,13 +34,12 @@ const AdminRecommendations = () => {
   const [searchTerm, setSearchTerm] = useState("");
 
   const periodLabels = {
-    7: "7 Hari",
-    30: "30 Hari",
-    90: "3 Bulan",
-    365: "1 Tahun",
+    7: t("adminAnalytics", "period7d", language),
+    30: t("adminAnalytics", "period30d", language),
+    90: t("adminRecommendations", "months3", language),
+    365: t("adminRecommendations", "year1", language),
   };
 
-  // --- DATA FETCHING ---
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
@@ -84,15 +48,14 @@ const AdminRecommendations = () => {
         setRecommendations(res.data || []);
       } catch (error) {
         console.error("Gagal memuat rekomendasi:", error);
-        toast.error("Gagal memuat data rekomendasi dari server.");
+        toast.error(t("adminRecommendations", "loadFail", language));
       } finally {
         setLoading(false);
       }
     };
     fetchData();
-  }, [period]);
+  }, [period, language]);
 
-  // --- FILTERING LOGIC ---
   const filteredRecs = useMemo(() => {
     return recommendations.filter((rec) => {
       const matchCategory =
@@ -106,7 +69,6 @@ const AdminRecommendations = () => {
     });
   }, [recommendations, filterCategory, filterPriority, searchTerm]);
 
-  // --- STATS SUMMARY ---
   const stats = useMemo(() => {
     return {
       total: recommendations.length,
@@ -117,17 +79,67 @@ const AdminRecommendations = () => {
 
   const handleApplyRecommendation = (rec) => {
     toast.info(
-      `Tindak lanjut untuk "${rec.title}" telah dicatat ke dalam sistem.`,
+      `${t("adminRecommendations", "appliedToastPrefix", language)} "${rec.title}" ${t("adminRecommendations", "appliedToastSuffix", language)}`,
     );
-    // Di masa depan, ini bisa mengubah status rekomendasi menjadi "applied" di database
+  };
+
+  const getCategoryConfig = (cat) => {
+    const configs = {
+      crowd_control: {
+        label: t("adminRecommendations", "catCrowd", language),
+        icon: Users,
+        color:
+          "text-status-danger bg-status-danger/10 border-status-danger/20 dark:bg-status-danger/20 dark:text-status-danger dark:border-status-danger/30",
+      },
+      promotion: {
+        label: t("adminRecommendations", "catUnder", language),
+        icon: TrendingUp,
+        color:
+          "text-status-info bg-status-info/10 border-status-info/20 dark:bg-status-info/20 dark:text-status-info dark:border-status-info/30",
+      },
+      data_collection: {
+        label: t("adminRecommendations", "catData", language),
+        icon: BarChart3,
+        color:
+          "text-status-warning bg-status-warning/10 border-status-warning/20 dark:bg-status-warning/20 dark:text-status-warning dark:border-status-warning/30",
+      },
+      facility_check: {
+        label: t("adminRecommendations", "catFacility", language),
+        icon: Shield,
+        color:
+          "text-forest dark:text-sand bg-forest/10 dark:bg-forest/20 border-forest/20 dark:border-forest/30",
+      },
+    };
+    return configs[cat] || configs.facility_check;
+  };
+
+  const getPriorityConfig = (prio) => {
+    const configs = {
+      high: {
+        label: t("adminRecommendations", "prioHighOpt", language),
+        color:
+          "bg-status-danger/10 text-status-danger border-status-danger/20 dark:bg-status-danger/20 dark:text-status-danger dark:border-status-danger/30",
+      },
+      medium: {
+        label: t("adminRecommendations", "prioMedOpt", language),
+        color:
+          "bg-status-warning/10 text-status-warning border-status-warning/20 dark:bg-status-warning/20 dark:text-status-warning dark:border-status-warning/30",
+      },
+      low: {
+        label: t("adminRecommendations", "prioLow", language),
+        color:
+          "bg-status-info/10 text-status-info border-status-info/20 dark:bg-status-info/20 dark:text-status-info dark:border-status-info/30",
+      },
+    };
+    return configs[prio] || configs.low;
   };
 
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center h-[60vh]">
-        <Loader2 className="w-10 h-10 text-forest animate-spin mb-4" />
-        <p className="text-text-secondary font-medium">
-          AI sedang menganalisis data dan menyusun rekomendasi...
+        <Loader2 className="w-10 h-10 text-forest dark:text-sand animate-spin mb-4" />
+        <p className="text-text-secondary dark:text-gray-400 font-medium transition-colors duration-300">
+          {t("adminRecommendations", "loading", language)}
         </p>
       </div>
     );
@@ -136,68 +148,81 @@ const AdminRecommendations = () => {
   return (
     <div>
       <PageHeader
-        title="Rekomendasi AI"
-        description="Saran pengelolaan kawasan berbasis analisis data real-time dan aturan expert system."
-        breadcrumb={[{ label: "Analisis & AI" }, { label: "Rekomendasi" }]}
+        title={t("adminRecommendations", "title", language)}
+        description={t("adminRecommendations", "desc", language)}
+        breadcrumb={[
+          { label: t("nav", "groupAI", language) },
+          { label: t("adminRecommendations", "title", language) },
+        ]}
       />
 
       {/* Stats Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <div className="bg-white rounded-xl border border-admin-border p-4 flex items-center gap-4">
-          <div className="w-12 h-12 rounded-lg bg-forest/10 flex items-center justify-center text-forest">
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-4 flex items-center gap-4 transition-colors duration-300">
+          <div className="w-12 h-12 rounded-lg bg-forest/10 dark:bg-forest/20 flex items-center justify-center text-forest dark:text-sand transition-colors duration-300">
             <Brain className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-medium text-text-secondary uppercase tracking-wider">
-              Total Rekomendasi
+            <p className="text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider transition-colors duration-300">
+              {t("adminRecommendations", "totalRecs", language)}
             </p>
-            <p className="font-heading text-2xl font-bold text-text-primary">
+            <p className="font-heading text-2xl font-bold text-text-primary dark:text-gray-100 transition-colors duration-300">
               {stats.total}
             </p>
           </div>
         </div>
-        <div className="bg-white rounded-xl border border-admin-border p-4 flex items-center gap-4">
-          <div className="w-12 h-12 rounded-lg bg-status-danger/10 flex items-center justify-center text-status-danger">
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-4 flex items-center gap-4 transition-colors duration-300">
+          <div className="w-12 h-12 rounded-lg bg-status-danger/10 dark:bg-status-danger/20 flex items-center justify-center text-status-danger transition-colors duration-300">
             <AlertTriangle className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-medium text-text-secondary uppercase tracking-wider">
-              Prioritas Tinggi
+            <p className="text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider transition-colors duration-300">
+              {t("adminRecommendations", "highPriority", language)}
             </p>
             <p className="font-heading text-2xl font-bold text-status-danger">
               {stats.high}
             </p>
           </div>
         </div>
-        <div className="bg-white rounded-xl border border-admin-border p-4 flex items-center gap-4">
-          <div className="w-12 h-12 rounded-lg bg-status-warning/10 flex items-center justify-center text-status-warning">
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-4 flex items-center gap-4 transition-colors duration-300">
+          <div className="w-12 h-12 rounded-lg bg-status-warning/10 dark:bg-status-warning/20 flex items-center justify-center text-status-warning transition-colors duration-300">
             <Clock className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-medium text-text-secondary uppercase tracking-wider">
-              Periode Analisis
+            <p className="text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider transition-colors duration-300">
+              {t("adminRecommendations", "analysisPeriod", language)}
             </p>
-            <p className="font-heading text-2xl font-bold text-text-primary">
+            <p className="font-heading text-2xl font-bold text-text-primary dark:text-gray-100 transition-colors duration-300">
               {periodLabels[period]}
             </p>
           </div>
         </div>
       </div>
 
-      {/* Toolbar: Period, Search, Filters */}
-      <div className="bg-white rounded-xl border border-admin-border p-4 mb-6 space-y-4">
+      {/* Toolbar */}
+      <div className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-4 mb-6 space-y-4 transition-colors duration-300">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="inline-flex bg-admin-bg p-1 rounded-lg border border-admin-border">
+          <div className="inline-flex bg-admin-bg dark:bg-gray-700 p-1 rounded-lg border border-admin-border dark:border-gray-600 transition-colors duration-300">
             {[
-              { value: 7, label: "7 Hari" },
-              { value: 30, label: "30 Hari" },
-              { value: 90, label: "3 Bulan" },
-              { value: 365, label: "1 Tahun" },
+              { value: 7, label: t("adminAnalytics", "period7d", language) },
+              { value: 30, label: t("adminAnalytics", "period30d", language) },
+              {
+                value: 90,
+                label: t("adminRecommendations", "months3", language),
+              },
+              {
+                value: 365,
+                label: t("adminRecommendations", "year1", language),
+              },
             ].map((tab) => (
               <button
                 key={tab.value}
                 onClick={() => setPeriod(tab.value)}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${period === tab.value ? "bg-forest text-white shadow-soft" : "text-text-secondary hover:text-text-primary hover:bg-white"}`}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
+                  period === tab.value
+                    ? "bg-forest dark:bg-sand text-white dark:text-forest-deep shadow-soft"
+                    : "text-text-secondary dark:text-gray-400 hover:text-text-primary dark:hover:text-gray-100 hover:bg-white dark:hover:bg-gray-600"
+                }`}
               >
                 {tab.label}
               </button>
@@ -206,30 +231,43 @@ const AdminRecommendations = () => {
 
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full lg:w-auto">
             <div className="relative w-full sm:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary dark:text-gray-400 transition-colors duration-300" />
               <input
                 type="text"
-                placeholder="Cari rekomendasi atau destinasi..."
+                placeholder={t(
+                  "adminRecommendations",
+                  "searchPlaceholder",
+                  language,
+                )}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-admin-bg border border-admin-border rounded-lg text-sm text-text-primary placeholder:text-text-secondary/60 focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all"
+                className="w-full pl-10 pr-4 py-2 bg-admin-bg dark:bg-gray-700 border border-admin-border dark:border-gray-600 rounded-lg text-sm text-text-primary dark:text-gray-100 placeholder:text-text-secondary/60 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-forest/20 dark:focus:ring-sand/20 focus:border-forest dark:focus:border-sand transition-all duration-300"
               />
             </div>
 
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <div className="relative flex-1 sm:flex-none">
-                <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary" />
+                <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary dark:text-gray-400 transition-colors duration-300" />
                 <select
                   value={filterCategory}
                   onChange={(e) => setFilterCategory(e.target.value)}
-                  className="w-full sm:w-48 pl-10 pr-8 py-2 bg-admin-bg border border-admin-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest appearance-none cursor-pointer"
+                  className="w-full sm:w-48 pl-10 pr-8 py-2 bg-admin-bg dark:bg-gray-700 border border-admin-border dark:border-gray-600 rounded-lg text-sm text-text-primary dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-forest/20 dark:focus:ring-sand/20 focus:border-forest dark:focus:border-sand appearance-none cursor-pointer transition-all duration-300"
                 >
-                  <option value="all">Semua Kategori</option>
-                  {Object.entries(CATEGORY_CONFIG).map(([key, val]) => (
-                    <option key={key} value={key}>
-                      {val.label}
-                    </option>
-                  ))}
+                  <option value="all">
+                    {t("adminRecommendations", "allCats", language)}
+                  </option>
+                  <option value="crowd_control">
+                    {t("adminRecommendations", "catCrowd", language)}
+                  </option>
+                  <option value="promotion">
+                    {t("adminRecommendations", "catUnder", language)}
+                  </option>
+                  <option value="data_collection">
+                    {t("adminRecommendations", "catData", language)}
+                  </option>
+                  <option value="facility_check">
+                    {t("adminRecommendations", "catFacility", language)}
+                  </option>
                 </select>
               </div>
 
@@ -237,11 +275,20 @@ const AdminRecommendations = () => {
                 <select
                   value={filterPriority}
                   onChange={(e) => setFilterPriority(e.target.value)}
-                  className="w-full sm:w-40 px-3 py-2 bg-admin-bg border border-admin-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest appearance-none cursor-pointer"
+                  className="w-full sm:w-40 px-3 py-2 bg-admin-bg dark:bg-gray-700 border border-admin-border dark:border-gray-600 rounded-lg text-sm text-text-primary dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-forest/20 dark:focus:ring-sand/20 focus:border-forest dark:focus:border-sand appearance-none cursor-pointer transition-all duration-300"
                 >
-                  <option value="all">Semua Prioritas</option>
-                  <option value="high">Tinggi</option>
-                  <option value="medium">Sedang</option>
+                  <option value="all">
+                    {t("adminRecommendations", "allPrios", language)}
+                  </option>
+                  <option value="high">
+                    {t("adminRecommendations", "prioHighOpt", language)}
+                  </option>
+                  <option value="medium">
+                    {t("adminRecommendations", "prioMedOpt", language)}
+                  </option>
+                  <option value="low">
+                    {t("adminRecommendations", "prioLow", language)}
+                  </option>
                 </select>
               </div>
             </div>
@@ -251,28 +298,27 @@ const AdminRecommendations = () => {
 
       {/* Recommendations List */}
       {filteredRecs.length === 0 ? (
-        <div className="bg-white rounded-xl border border-admin-border p-12 text-center">
-          <div className="w-16 h-16 bg-admin-bg rounded-full flex items-center justify-center mx-auto mb-4">
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-12 text-center transition-colors duration-300">
+          <div className="w-16 h-16 bg-admin-bg dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4 transition-colors duration-300">
             <CheckCircle className="w-8 h-8 text-status-success" />
           </div>
-          <h3 className="font-heading font-semibold text-text-primary text-base mb-2">
+          <h3 className="font-heading font-semibold text-text-primary dark:text-gray-100 text-base mb-2 transition-colors duration-300">
             {recommendations.length === 0
-              ? "Belum Ada Rekomendasi"
-              : "Tidak Ada Hasil yang Cocok"}
+              ? t("adminRecommendations", "noRecsTitle", language)
+              : t("adminRecommendations", "noMatchTitle", language)}
           </h3>
-          <p className="text-sm text-text-secondary max-w-md mx-auto">
+          <p className="text-sm text-text-secondary dark:text-gray-400 max-w-md mx-auto transition-colors duration-300">
             {recommendations.length === 0
-              ? "Sistem belum menemukan kondisi yang memerlukan intervensi berdasarkan data periode ini."
-              : "Coba ubah filter kategori, prioritas, atau kata kunci pencarian."}
+              ? t("adminRecommendations", "noRecsDesc", language)
+              : t("adminRecommendations", "noMatchDesc", language)}
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <AnimatePresence>
             {filteredRecs.map((rec, idx) => {
-              const catConfig =
-                CATEGORY_CONFIG[rec.category] || CATEGORY_CONFIG.facility_check;
-              const prioConfig = PRIORITY_CONFIG[rec.priority];
+              const catConfig = getCategoryConfig(rec.category);
+              const prioConfig = getPriorityConfig(rec.priority);
               const CategoryIcon = catConfig.icon;
 
               return (
@@ -282,23 +328,20 @@ const AdminRecommendations = () => {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95 }}
                   transition={{ delay: idx * 0.05 }}
-                  className="bg-white rounded-xl border border-admin-border p-5 hover:shadow-card transition-all flex flex-col"
+                  className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-5 hover:shadow-card transition-all duration-300 flex flex-col"
                 >
-                  {/* Header Card */}
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div className="flex items-start gap-3 flex-1 min-w-0">
                       <div
-                        className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${catConfig.color.split(" ")[1]} ${catConfig.color.split(" ")[2]}`}
+                        className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors duration-300 ${catConfig.color}`}
                       >
-                        <CategoryIcon
-                          className={`w-5 h-5 ${catConfig.color.split(" ")[0]}`}
-                        />
+                        <CategoryIcon className="w-5 h-5" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-heading font-semibold text-text-primary text-sm leading-tight mb-1">
+                        <h3 className="font-heading font-semibold text-text-primary dark:text-gray-100 text-sm leading-tight mb-1 transition-colors duration-300">
                           {rec.title}
                         </h3>
-                        <div className="flex items-center gap-2 text-xs text-text-secondary">
+                        <div className="flex items-center gap-2 text-xs text-text-secondary dark:text-gray-400 transition-colors duration-300">
                           <MapPin className="w-3 h-3" />
                           <span className="truncate">
                             {rec.destination_name}
@@ -318,13 +361,12 @@ const AdminRecommendations = () => {
                     />
                   </div>
 
-                  {/* Body Card */}
                   <div className="flex-1 space-y-3 mb-4">
-                    <div className="bg-admin-bg/50 rounded-lg p-3 border border-admin-border">
-                      <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1">
-                        Analisis Sistem
+                    <div className="bg-admin-bg/50 dark:bg-gray-700/50 rounded-lg p-3 border border-admin-border dark:border-gray-600 transition-colors duration-300">
+                      <p className="text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-1 transition-colors duration-300">
+                        {t("adminRecommendations", "sysAnalysis", language)}
                       </p>
-                      <p className="text-sm text-text-primary leading-relaxed">
+                      <p className="text-sm text-text-primary dark:text-gray-100 leading-relaxed transition-colors duration-300">
                         {rec.description}
                       </p>
                     </div>
@@ -332,8 +374,12 @@ const AdminRecommendations = () => {
                     <div className="flex items-start gap-2">
                       <Target className="w-4 h-4 text-status-success flex-shrink-0 mt-0.5" />
                       <div>
-                        <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider">
-                          Dampak yang Diharapkan
+                        <p className="text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider transition-colors duration-300">
+                          {t(
+                            "adminRecommendations",
+                            "expectedImpact",
+                            language,
+                          )}
                         </p>
                         <p className="text-sm text-status-success font-medium">
                           {rec.expected_impact}
@@ -342,14 +388,13 @@ const AdminRecommendations = () => {
                     </div>
                   </div>
 
-                  {/* Footer Actions */}
-                  <div className="pt-4 border-t border-admin-border flex items-center justify-end gap-2">
+                  <div className="pt-4 border-t border-admin-border dark:border-gray-700 flex items-center justify-end gap-2 transition-colors duration-300">
                     <button
                       onClick={() => handleApplyRecommendation(rec)}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-forest text-white text-xs font-semibold hover:bg-forest-deep transition-colors"
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-forest dark:bg-sand text-white dark:text-forest-deep text-xs font-semibold hover:bg-forest-deep dark:hover:bg-sand-light transition-colors duration-300"
                     >
-                      <CheckCircle className="w-3.5 h-3.5" /> Terapkan Tindak
-                      Lanjut
+                      <CheckCircle className="w-3.5 h-3.5" />{" "}
+                      {t("adminRecommendations", "applyBtn", language)}
                     </button>
                   </div>
                 </motion.div>
@@ -360,19 +405,14 @@ const AdminRecommendations = () => {
       )}
 
       {/* Methodology Disclaimer */}
-      <div className="mt-6 bg-admin-bg rounded-xl border border-admin-border p-4 flex items-start gap-3">
+      <div className="mt-6 bg-admin-bg dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-4 flex items-start gap-3 transition-colors duration-300">
         <Info className="w-5 h-5 text-status-info flex-shrink-0 mt-0.5" />
         <div>
-          <h4 className="text-sm font-semibold text-text-primary mb-1">
-            Metodologi Rekomendasi (Rule-Based Expert System)
+          <h4 className="text-sm font-semibold text-text-primary dark:text-gray-100 mb-1 transition-colors duration-300">
+            {t("adminRecommendations", "methodTitle", language)}
           </h4>
-          <p className="text-xs text-text-secondary leading-relaxed">
-            Rekomendasi di atas dihasilkan secara otomatis oleh algoritma
-            backend berdasarkan analisis metrik real-time: (1) Ketersediaan data
-            historis (P95), (2) Rasio utilisasi terhadap kapasitas sistem, dan
-            (3) Anomali durasi kunjungan. Sistem tidak menggunakan data acak
-            atau hardcode. Setiap saran memiliki dasar matematis yang dapat
-            dilacak ke data transaksi lapangan.
+          <p className="text-xs text-text-secondary dark:text-gray-400 leading-relaxed transition-colors duration-300">
+            {t("adminRecommendations", "methodDesc", language)}
           </p>
         </div>
       </div>

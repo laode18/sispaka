@@ -27,8 +27,11 @@ import { toast } from "react-toastify";
 
 import PageHeader from "../../components/admin/PageHeader";
 import { adminAPI } from "../../services/api";
+import { useAppSettings } from "../../context/AppSettingsContext";
+import { t, getDateLocale } from "../../locales/translations";
 
 const AdminPredictions = () => {
+  const { language } = useAppSettings();
   const [period, setPeriod] = useState(14);
   const [loading, setLoading] = useState(true);
   const [isRetraining, setIsRetraining] = useState(false);
@@ -57,13 +60,13 @@ const AdminPredictions = () => {
         setModelMetrics(metricsRes.data);
       } catch (error) {
         console.error("Gagal memuat data prediksi:", error);
-        toast.error("Gagal memuat data prediksi dari server.");
+        toast.error(t("adminPredictions", "loadFail", language));
       } finally {
         setLoading(false);
       }
     };
     fetchData();
-  }, [period]);
+  }, [period, language]);
 
   const futureTotal = trends
     .filter((t) => t.actual === null || t.actual === 0)
@@ -73,9 +76,8 @@ const AdminPredictions = () => {
     setIsRetraining(true);
     try {
       await adminAPI.retrainAI();
-      toast.success("✅ Model AI berhasil dilatih ulang dengan data terbaru!");
+      toast.success(t("adminPredictions", "retrainSuccess", language));
 
-      // Refresh data setelah retrain
       const [trendsRes, metricsRes] = await Promise.all([
         adminAPI.getAnalyticsTrends(period),
         adminAPI.getModelMetrics(),
@@ -84,7 +86,7 @@ const AdminPredictions = () => {
       setModelMetrics(metricsRes.data);
     } catch (error) {
       console.error("Gagal retrain:", error);
-      toast.error("Gagal melatih ulang model AI.");
+      toast.error(t("adminPredictions", "retrainFail", language));
     } finally {
       setIsRetraining(false);
     }
@@ -93,18 +95,17 @@ const AdminPredictions = () => {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center h-[60vh]">
-        <Loader2 className="w-10 h-10 text-forest animate-spin mb-4" />
-        <p className="text-text-secondary font-medium">
-          Memuat data prediksi AI...
+        <Loader2 className="w-10 h-10 text-forest dark:text-sand animate-spin mb-4" />
+        <p className="text-text-secondary dark:text-gray-400 font-medium transition-colors duration-300">
+          {t("adminPredictions", "loading", language)}
         </p>
       </div>
     );
   }
 
-  // Format tanggal training terakhir
   const formatLastTrained = (isoString) => {
-    if (!isoString) return "Belum pernah";
-    return new Date(isoString).toLocaleString("id-ID", {
+    if (!isoString) return t("adminPredictions", "neverTrained", language);
+    return new Date(isoString).toLocaleString(getDateLocale(language), {
       day: "numeric",
       month: "short",
       year: "numeric",
@@ -116,127 +117,134 @@ const AdminPredictions = () => {
   return (
     <div>
       <PageHeader
-        title="Prediksi Kunjungan AI"
-        description="Estimasi jumlah pengunjung dan kepadatan kawasan berbasis machine learning."
-        breadcrumb={[{ label: "Analisis & AI" }, { label: "Prediksi AI" }]}
+        title={t("adminPredictions", "title", language)}
+        description={t("adminPredictions", "desc", language)}
+        breadcrumb={[
+          { label: t("nav", "groupAI", language) },
+          { label: t("adminPredictions", "title", language) },
+        ]}
         action={
           <button
             onClick={handleRetrain}
             disabled={isRetraining}
-            className="inline-flex items-center gap-2 bg-forest text-white px-4 py-2.5 rounded-lg text-sm font-semibold hover:bg-forest-deep transition-colors shadow-soft disabled:opacity-50"
+            className="inline-flex items-center gap-2 bg-forest dark:bg-sand text-white dark:text-forest-deep px-4 py-2.5 rounded-lg text-sm font-semibold hover:bg-forest-deep dark:hover:bg-sand-light transition-colors shadow-soft disabled:opacity-50 duration-300"
           >
             <RefreshCw
               className={`w-4 h-4 ${isRetraining ? "animate-spin" : ""}`}
             />
-            {isRetraining ? "Melatih Model..." : "Retrain Model"}
+            {isRetraining
+              ? t("adminPredictions", "retrainingBtn", language)
+              : t("adminPredictions", "retrainBtn", language)}
           </button>
         }
       />
 
       {/* Period Filter */}
       <div className="flex items-center justify-between mb-6">
-        <div className="inline-flex bg-white p-1 rounded-lg border border-admin-border">
+        <div className="inline-flex bg-white dark:bg-gray-800 p-1 rounded-lg border border-admin-border dark:border-gray-700 transition-colors duration-300">
           {[
-            { value: 7, label: "7 Hari" },
-            { value: 14, label: "14 Hari" },
-            { value: 30, label: "30 Hari" },
+            { value: 7, label: t("adminPredictions", "days7", language) },
+            { value: 14, label: t("adminPredictions", "days14", language) },
+            { value: 30, label: t("adminPredictions", "days30", language) },
           ].map((tab) => (
             <button
               key={tab.value}
               onClick={() => setPeriod(tab.value)}
               className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
                 period === tab.value
-                  ? "bg-forest text-white shadow-soft"
-                  : "text-text-secondary hover:text-text-primary hover:bg-admin-hover"
+                  ? "bg-forest dark:bg-sand text-white dark:text-forest-deep shadow-soft"
+                  : "text-text-secondary dark:text-gray-400 hover:text-text-primary dark:hover:text-gray-100 hover:bg-admin-hover dark:hover:bg-gray-700"
               }`}
             >
               {tab.label}
             </button>
           ))}
         </div>
-        <p className="text-sm text-text-secondary flex items-center gap-2">
-          <Brain className="w-4 h-4 text-forest" />
-          <span className="font-semibold text-text-primary">
-            Model: {modelMetrics.model_type} (Production)
+        <p className="text-sm text-text-secondary dark:text-gray-400 flex items-center gap-2 transition-colors duration-300">
+          <Brain className="w-4 h-4 text-forest dark:text-sand" />
+          <span className="font-semibold text-text-primary dark:text-gray-100 transition-colors duration-300">
+            {t("adminPredictions", "modelLabel", language)}{" "}
+            {modelMetrics.model_type} (
+            {t("adminPredictions", "production", language)})
           </span>
         </p>
       </div>
 
-      {/* KPI Cards (Data dari Backend, Bukan Hitungan Frontend) */}
+      {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        {/* Akurasi Model (dari backend) */}
-        <div className="bg-white rounded-xl border border-admin-border p-4">
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-4 transition-colors duration-300">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-forest/5 flex items-center justify-center text-forest">
+            <div className="w-10 h-10 rounded-lg bg-forest/5 dark:bg-forest/20 flex items-center justify-center text-forest dark:text-sand transition-colors duration-300">
               <Target className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs font-medium text-text-secondary uppercase tracking-wider">
-                Akurasi Model
+              <p className="text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider transition-colors duration-300">
+                {t("adminPredictions", "accuracy", language)}
               </p>
-              <p className="font-heading text-xl font-bold text-text-primary">
+              <p className="font-heading text-xl font-bold text-text-primary dark:text-gray-100 transition-colors duration-300">
                 {modelMetrics.status === "insufficient_data"
                   ? "-"
                   : `${modelMetrics.accuracy}%`}
               </p>
-              <p className="text-[10px] text-text-secondary">
-                MAE: ±{modelMetrics.mae} orang/hari
+              <p className="text-[10px] text-text-secondary dark:text-gray-400 transition-colors duration-300">
+                MAE: ±{modelMetrics.mae}{" "}
+                {t("adminPredictions", "peoplePerDay", language)}
               </p>
             </div>
           </div>
         </div>
 
-        {/* R² Score (Indikator Kualitas Model) */}
-        <div className="bg-white rounded-xl border border-admin-border p-4">
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-4 transition-colors duration-300">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-status-info/10 flex items-center justify-center text-status-info">
+            <div className="w-10 h-10 rounded-lg bg-status-info/10 dark:bg-status-info/20 flex items-center justify-center text-status-info transition-colors duration-300">
               <Award className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs font-medium text-text-secondary uppercase tracking-wider">
-                R² Score
+              <p className="text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider transition-colors duration-300">
+                {t("adminPredictions", "r2Score", language)}
               </p>
-              <p className="font-heading text-xl font-bold text-text-primary">
+              <p className="font-heading text-xl font-bold text-text-primary dark:text-gray-100 transition-colors duration-300">
                 {modelMetrics.status === "insufficient_data"
                   ? "-"
                   : modelMetrics.r2_score.toFixed(2)}
               </p>
-              <p className="text-[10px] text-text-secondary">
-                Koefisien determinasi
+              <p className="text-[10px] text-text-secondary dark:text-gray-400 transition-colors duration-300">
+                {t("adminPredictions", "r2Sub", language)}
               </p>
             </div>
           </div>
         </div>
 
-        {/* Total Prediksi Masa Depan */}
-        <div className="bg-white rounded-xl border border-admin-border p-4">
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-4 transition-colors duration-300">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-sand/10 flex items-center justify-center text-sand">
+            <div className="w-10 h-10 rounded-lg bg-sand/10 dark:bg-sand/20 flex items-center justify-center text-sand transition-colors duration-300">
               <TrendingUp className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs font-medium text-text-secondary uppercase tracking-wider">
-                Total Prediksi
+              <p className="text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider transition-colors duration-300">
+                {t("adminPredictions", "totalPred", language)}
               </p>
-              <p className="font-heading text-xl font-bold text-text-primary">
-                {futureTotal.toLocaleString()}
+              <p className="font-heading text-xl font-bold text-text-primary dark:text-gray-100 transition-colors duration-300">
+                {futureTotal.toLocaleString(
+                  language === "id" ? "id-ID" : "en-US",
+                )}
               </p>
-              <p className="text-[10px] text-text-secondary">
-                Dalam {period} hari ke depan
+              <p className="text-[10px] text-text-secondary dark:text-gray-400 transition-colors duration-300">
+                {t("adminPredictions", "inDaysPrefix", language)} {period}{" "}
+                {t("adminPredictions", "daysSuffix", language)}
               </p>
             </div>
           </div>
         </div>
 
-        {/* Status Model & Data Points */}
-        <div className="bg-white rounded-xl border border-admin-border p-4">
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-4 transition-colors duration-300">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-status-success/10 flex items-center justify-center text-status-success">
+            <div className="w-10 h-10 rounded-lg bg-status-success/10 dark:bg-status-success/20 flex items-center justify-center text-status-success transition-colors duration-300">
               <CheckCircle className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs font-medium text-text-secondary uppercase tracking-wider">
-                Status Model
+              <p className="text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider transition-colors duration-300">
+                {t("adminPredictions", "modelStatus", language)}
               </p>
               <p
                 className={`font-heading text-xl font-bold ${
@@ -248,14 +256,16 @@ const AdminPredictions = () => {
                 }`}
               >
                 {modelMetrics.status === "active"
-                  ? "Aktif"
+                  ? t("adminPredictions", "statusActive", language)
                   : modelMetrics.status === "insufficient_data"
-                    ? "Data Kurang"
-                    : "Error"}
+                    ? t("adminPredictions", "statusInsufficient", language)
+                    : t("adminPredictions", "statusError", language)}
               </p>
-              <p className="text-[10px] text-text-secondary">
-                {modelMetrics.data_points} data points •{" "}
-                {modelMetrics.total_training_samples} sampel
+              <p className="text-[10px] text-text-secondary dark:text-gray-400 transition-colors duration-300">
+                {modelMetrics.data_points}{" "}
+                {t("adminPredictions", "dataPoints", language)} •{" "}
+                {modelMetrics.total_training_samples}{" "}
+                {t("adminPredictions", "samples", language)}
               </p>
             </div>
           </div>
@@ -267,27 +277,26 @@ const AdminPredictions = () => {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.4 }}
-        className="bg-white rounded-xl border border-admin-border p-6 mb-6"
+        className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-6 mb-6 transition-colors duration-300"
       >
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h3 className="font-heading font-semibold text-text-primary text-base flex items-center gap-2">
-              <Brain className="w-4 h-4 text-forest" />
-              Aktual vs Prediksi Kunjungan
+            <h3 className="font-heading font-semibold text-text-primary dark:text-gray-100 text-base flex items-center gap-2 transition-colors duration-300">
+              <Brain className="w-4 h-4 text-forest dark:text-sand" />
+              {t("adminPredictions", "chartTitle", language)}
             </h3>
-            <p className="text-xs text-text-secondary mt-0.5">
-              Area berwarna menunjukkan interval kepercayaan (±20%) dari
-              prediksi AI.
+            <p className="text-xs text-text-secondary dark:text-gray-400 mt-0.5 transition-colors duration-300">
+              {t("adminPredictions", "chartSub", language)}
             </p>
           </div>
-          <span className="text-[10px] font-semibold text-status-success bg-status-success/10 px-2 py-1 rounded-md">
-            REAL-TIME DATA
+          <span className="text-[10px] font-semibold text-status-success bg-status-success/10 dark:bg-status-success/20 px-2 py-1 rounded-md transition-colors duration-300">
+            {t("dashboard", "realTime", language)}
           </span>
         </div>
 
         {trends.length === 0 ? (
-          <div className="flex items-center justify-center h-[350px] text-text-secondary">
-            Belum ada data yang cukup untuk menampilkan grafik prediksi.
+          <div className="flex items-center justify-center h-[350px] text-text-secondary dark:text-gray-400 transition-colors duration-300">
+            {t("adminPredictions", "noChartData", language)}
           </div>
         ) : (
           <ResponsiveContainer width="100%" height={350}>
@@ -334,22 +343,21 @@ const AdminPredictions = () => {
                 }}
                 formatter={(value, name) => {
                   const labels = {
-                    actual: "Aktual",
-                    predicted: "Prediksi AI",
-                    upper: "Batas Atas",
-                    lower: "Batas Bawah",
+                    actual: t("adminPredictions", "actual", language),
+                    predicted: t("adminPredictions", "predictedAI", language),
+                    upper: t("adminPredictions", "upper", language),
+                    lower: t("adminPredictions", "lower", language),
                   };
                   return [value, labels[name] || name];
                 }}
               />
               <Legend wrapperStyle={{ fontSize: "12px", fontWeight: 500 }} />
-
               <Area
                 type="monotone"
                 dataKey="upper"
                 stroke="none"
                 fill="url(#colorConfidence)"
-                name="Batas Atas"
+                name={t("adminPredictions", "upper", language)}
                 legendType="none"
               />
               <Area
@@ -357,10 +365,9 @@ const AdminPredictions = () => {
                 dataKey="lower"
                 stroke="none"
                 fill="#FFFFFF"
-                name="Batas Bawah"
+                name={t("adminPredictions", "lower", language)}
                 legendType="none"
               />
-
               <Line
                 type="monotone"
                 dataKey="actual"
@@ -368,7 +375,7 @@ const AdminPredictions = () => {
                 strokeWidth={2.5}
                 dot={{ fill: "#183D32", r: 4 }}
                 activeDot={{ r: 6 }}
-                name="Aktual"
+                name={t("adminPredictions", "actual", language)}
                 connectNulls={false}
               />
               <Line
@@ -379,28 +386,27 @@ const AdminPredictions = () => {
                 strokeDasharray="6 4"
                 dot={{ fill: "#B99A6B", r: 4 }}
                 activeDot={{ r: 6 }}
-                name="Prediksi AI"
+                name={t("adminPredictions", "predictedAI", language)}
               />
             </AreaChart>
           </ResponsiveContainer>
         )}
       </motion.div>
 
-      {/* Info Box: Training Terakhir */}
       {modelMetrics.last_trained && (
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.45 }}
-          className="bg-status-info/5 border border-status-info/20 rounded-xl p-4 mb-6 flex items-center gap-3"
+          className="bg-status-info/5 dark:bg-status-info/10 border border-status-info/20 dark:border-status-info/30 rounded-xl p-4 mb-6 flex items-center gap-3 transition-colors duration-300"
         >
           <Info className="w-5 h-5 text-status-info flex-shrink-0" />
-          <p className="text-sm text-text-primary">
-            Model terakhir dilatih pada{" "}
+          <p className="text-sm text-text-primary dark:text-gray-100 transition-colors duration-300">
+            {t("adminPredictions", "lastTrainedPrefix", language)}{" "}
             <strong>{formatLastTrained(modelMetrics.last_trained)}</strong>{" "}
-            menggunakan{" "}
-            <strong>{modelMetrics.total_training_samples} hari</strong> data
-            historis.
+            {t("adminPredictions", "usingDays", language)}{" "}
+            <strong>{modelMetrics.total_training_samples}</strong>{" "}
+            {t("adminPredictions", "histDays", language)}
           </p>
         </motion.div>
       )}
@@ -418,10 +424,10 @@ const AdminPredictions = () => {
           </div>
           <div>
             <h3 className="font-heading font-semibold text-base">
-              Metodologi Prediksi (Explainable AI)
+              {t("adminPredictions", "methodTitle", language)}
             </h3>
             <p className="text-xs text-gray-300 mt-0.5">
-              Bagaimana sistem menghitung angka di atas?
+              {t("adminPredictions", "methodSub", language)}
             </p>
           </div>
         </div>
@@ -429,34 +435,31 @@ const AdminPredictions = () => {
         <div className="grid md:grid-cols-3 gap-4">
           <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4 border border-white/10">
             <h4 className="text-sm font-semibold text-sand mb-2 flex items-center gap-2">
-              <Calendar className="w-4 h-4" /> 1. Basis Data Historis
+              <Calendar className="w-4 h-4" />{" "}
+              {t("adminPredictions", "step1Title", language)}
             </h4>
             <p className="text-xs text-gray-200 leading-relaxed">
-              Sistem mengambil data kunjungan harian aktual dari database
-              (minimal 1 tahun terakhir) sebagai fondasi perhitungan yang solid.
+              {t("adminPredictions", "step1Desc", language)}
             </p>
           </div>
 
           <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4 border border-white/10">
             <h4 className="text-sm font-semibold text-sand mb-2 flex items-center gap-2">
-              <CloudSun className="w-4 h-4" /> 2. Feature Engineering &
-              Algoritma
+              <CloudSun className="w-4 h-4" />{" "}
+              {t("adminPredictions", "step2Title", language)}
             </h4>
             <p className="text-xs text-gray-200 leading-relaxed">
-              Menggunakan <strong>Random Forest Regressor</strong> dengan fitur:
-              Bulan, Hari dalam Minggu, Status Akhir Pekan, dan Kondisi Cuaca
-              (Weather Encoding).
+              {t("adminPredictions", "step2Desc", language)}
             </p>
           </div>
 
           <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4 border border-white/10">
             <h4 className="text-sm font-semibold text-sand mb-2 flex items-center gap-2">
-              <Target className="w-4 h-4" /> 3. Evaluasi & Interval
+              <Target className="w-4 h-4" />{" "}
+              {t("adminPredictions", "step3Title", language)}
             </h4>
             <p className="text-xs text-gray-200 leading-relaxed">
-              Model dievaluasi menggunakan <strong>MAE</strong> dan{" "}
-              <strong>R² Score</strong> pada data test (20%). Batas kepercayaan:{" "}
-              <strong>±20%</strong> dari nilai prediksi.
+              {t("adminPredictions", "step3Desc", language)}
             </p>
           </div>
         </div>

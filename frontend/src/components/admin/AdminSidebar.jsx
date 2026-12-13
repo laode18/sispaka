@@ -18,76 +18,122 @@ import {
   Mail,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-
-const menuGroups = [
-  {
-    label: "DASHBOARD",
-    items: [{ path: "/admin", label: "Dashboard", icon: LayoutDashboard }],
-  },
-  {
-    label: "MASTER DATA",
-    items: [
-      { path: "/admin/destinations", label: "Data Destinasi", icon: MapPin },
-      { path: "/admin/qrcodes", label: "Manajemen QR Code", icon: QrCode },
-      { path: "/admin/facilities", label: "Data Fasilitas", icon: Wrench },
-    ],
-  },
-  {
-    label: "MONITORING",
-    items: [
-      { path: "/admin/visits", label: "Monitoring Kunjungan", icon: Activity },
-      { path: "/admin/map", label: "Peta Persebaran", icon: Map },
-    ],
-  },
-  {
-    label: "ANALISIS & AI",
-    items: [
-      {
-        path: "/admin/analytics",
-        label: "Analisis Kunjungan",
-        icon: BarChart3,
-      },
-      { path: "/admin/predictions", label: "Prediksi Kunjungan", icon: Brain },
-      {
-        path: "/admin/recommendations",
-        label: "Rekomendasi AI",
-        icon: Sparkles,
-      },
-      {
-        path: "/admin/sustainability",
-        label: "Pariwisata Berkelanjutan",
-        icon: Leaf,
-      },
-    ],
-  },
-  {
-    label: "MANAJEMEN",
-    items: [
-      { path: "/admin/messages", label: "Pesan Masuk", icon: Mail },
-      { path: "/admin/reports", label: "Laporan", icon: FileText },
-      { path: "/admin/content", label: "Manajemen Konten", icon: Settings },
-      { path: "/admin/settings", label: "Pengaturan Sistem", icon: Settings },
-    ],
-  },
-];
+import { useAppSettings } from "../../context/AppSettingsContext";
+import { t } from "../../locales/translations";
 
 const AdminSidebar = ({ isCollapsed, onToggle, mobileOpen, onMobileClose }) => {
   const location = useLocation();
+  const { user } = useAuth();
+  const { language } = useAppSettings();
 
   const isActive = (path) => {
     if (path === "/admin") return location.pathname === "/admin";
     return location.pathname.startsWith(path);
   };
 
-  const { user } = useAuth();
+  const menuGroups = [
+    {
+      label: t("nav", "groupDashboard", language),
+      items: [
+        {
+          path: "/admin",
+          label: t("nav", "adminDashboard", language),
+          icon: LayoutDashboard,
+        },
+      ],
+    },
+    {
+      label: t("nav", "groupMaster", language),
+      items: [
+        {
+          path: "/admin/destinations",
+          label: t("nav", "adminDestinations", language),
+          icon: MapPin,
+        },
+        {
+          path: "/admin/qrcodes",
+          label: t("nav", "adminQRCodes", language),
+          icon: QrCode,
+        },
+        {
+          path: "/admin/facilities",
+          label: t("nav", "adminFacilities", language),
+          icon: Wrench,
+        },
+      ],
+    },
+    {
+      label: t("nav", "groupMonitoring", language),
+      items: [
+        {
+          path: "/admin/visits",
+          label: t("nav", "adminVisits", language),
+          icon: Activity,
+        },
+        {
+          path: "/admin/map",
+          label: t("nav", "adminMap", language),
+          icon: Map,
+        },
+      ],
+    },
+    {
+      label: t("nav", "groupAI", language),
+      items: [
+        {
+          path: "/admin/analytics",
+          label: t("nav", "adminAnalytics", language),
+          icon: BarChart3,
+        },
+        {
+          path: "/admin/predictions",
+          label: t("nav", "adminPredictions", language),
+          icon: Brain,
+        },
+        {
+          path: "/admin/recommendations",
+          label: t("nav", "adminRecommendations", language),
+          icon: Sparkles,
+        },
+        {
+          path: "/admin/sustainability",
+          label: t("nav", "adminSustainability", language),
+          icon: Leaf,
+        },
+      ],
+    },
+    {
+      label: t("nav", "groupManagement", language),
+      items: [
+        {
+          path: "/admin/messages",
+          label: t("nav", "adminMessages", language),
+          icon: Mail,
+        },
+        {
+          path: "/admin/reports",
+          label: t("nav", "adminReports", language),
+          icon: FileText,
+        },
+        {
+          path: "/admin/content",
+          label: t("nav", "adminContent", language),
+          icon: Settings,
+        },
+        {
+          path: "/admin/settings",
+          label: t("nav", "adminSettings", language),
+          icon: Settings,
+        },
+      ],
+    },
+  ];
 
   const sidebarContent = (
     <div className="flex flex-col h-full bg-forest-deep text-white">
       {/* Logo Area */}
       <div
-        className={`h-16 flex items-center ${
-          isCollapsed ? "justify-center" : "justify-between"
-        } px-4 border-b border-white/10 flex-shrink-0`}
+        className={`h-16 flex items-center ${isCollapsed ? "justify-center" : "justify-between"} px-4 border-b border-white/10 flex-shrink-0`}
       >
         {!isCollapsed && (
           <div className="flex items-center gap-2.5">
@@ -99,7 +145,7 @@ const AdminSidebar = ({ isCollapsed, onToggle, mobileOpen, onMobileClose }) => {
                 SISPATA
               </h1>
               <p className="text-[9px] text-gray-400 tracking-wider mt-0.5">
-                Tourism Management
+                {t("nav", "adminSub", language)}
               </p>
             </div>
           </div>
@@ -112,7 +158,11 @@ const AdminSidebar = ({ isCollapsed, onToggle, mobileOpen, onMobileClose }) => {
         <button
           onClick={onToggle}
           className="hidden md:flex w-7 h-7 rounded-md hover:bg-white/10 items-center justify-center text-gray-400 hover:text-white transition-colors"
-          title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title={
+            isCollapsed
+              ? t("nav", "expandSidebar", language)
+              : t("nav", "collapseSidebar", language)
+          }
         >
           {isCollapsed ? (
             <ChevronRight className="w-4 h-4" />
@@ -124,58 +174,50 @@ const AdminSidebar = ({ isCollapsed, onToggle, mobileOpen, onMobileClose }) => {
 
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-5">
-        {menuGroups.map((group) => {
-          return (
-            <div key={group.label}>
-              {!isCollapsed && (
-                <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider px-3 mb-2">
-                  {group.label}
-                </p>
-              )}
-              <ul className="space-y-1">
-                {group.items.map((item) => {
-                  const active = isActive(item.path);
-                  const Icon = item.icon;
-                  return (
-                    <li key={item.path}>
-                      <Link
-                        to={item.path}
-                        onClick={() => {
-                          if (isCollapsed && onMobileClose) {
-                            onMobileClose();
-                          }
-                        }}
-                        className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${
-                          active
-                            ? "bg-white text-forest-deep font-semibold shadow-soft"
-                            : "text-gray-300 hover:bg-white/5 hover:text-white"
-                        } ${isCollapsed ? "justify-center" : ""}`}
-                        title={isCollapsed ? item.label : undefined}
-                      >
-                        <Icon className="w-4 h-4 flex-shrink-0" />
-                        {!isCollapsed && (
-                          <span className="truncate">{item.label}</span>
-                        )}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          );
-        })}
+        {menuGroups.map((group, groupIdx) => (
+          <div key={groupIdx}>
+            {!isCollapsed && (
+              <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider px-3 mb-2">
+                {group.label}
+              </p>
+            )}
+            <ul className="space-y-1">
+              {group.items.map((item, itemIdx) => {
+                const active = isActive(item.path);
+                const Icon = item.icon;
+                return (
+                  <li key={itemIdx}>
+                    <Link
+                      to={item.path}
+                      onClick={() => {
+                        if (isCollapsed && onMobileClose) onMobileClose();
+                      }}
+                      className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${
+                        active
+                          ? "bg-white text-forest-deep font-semibold shadow-soft"
+                          : "text-gray-300 hover:bg-white/5 hover:text-white"
+                      } ${isCollapsed ? "justify-center" : ""}`}
+                      title={isCollapsed ? item.label : undefined}
+                    >
+                      <Icon className="w-4 h-4 flex-shrink-0" />
+                      {!isCollapsed && (
+                        <span className="truncate">{item.label}</span>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
       </nav>
 
-      {/* User Profile (Simplified - Logout moved to TopBar) */}
+      {/* User Profile */}
       <div
-        className={`p-3 border-t border-white/10 flex-shrink-0 ${
-          isCollapsed ? "text-center" : ""
-        }`}
+        className={`p-3 border-t border-white/10 flex-shrink-0 ${isCollapsed ? "text-center" : ""}`}
       >
         <div
-          className={`flex items-center gap-3 ${
-            isCollapsed ? "justify-center" : ""
-          }`}
+          className={`flex items-center gap-3 ${isCollapsed ? "justify-center" : ""}`}
         >
           <div className="w-9 h-9 rounded-full bg-sand/20 flex items-center justify-center text-sand font-semibold text-sm flex-shrink-0">
             {user?.full_name ? user.full_name.charAt(0).toUpperCase() : "A"}
@@ -227,9 +269,7 @@ const AdminSidebar = ({ isCollapsed, onToggle, mobileOpen, onMobileClose }) => {
       </AnimatePresence>
 
       <aside
-        className={`hidden md:flex flex-col h-screen sticky top-0 transition-all duration-300 ${
-          isCollapsed ? "w-[72px]" : "w-[260px]"
-        }`}
+        className={`hidden md:flex flex-col h-screen sticky top-0 transition-all duration-300 ${isCollapsed ? "w-[72px]" : "w-[260px]"}`}
       >
         {sidebarContent}
       </aside>

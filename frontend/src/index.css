@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap");
 
 @tailwind base;
 @tailwind components;
@@ -6,15 +6,96 @@
 
 @layer base {
   body {
-    @apply bg-ivory text-text-primary font-body antialiased;
+    @apply bg-ivory text-text-primary font-body antialiased transition-colors duration-300;
   }
+
+  .dark body {
+    @apply bg-gray-900 text-gray-100;
+  }
+
   h1,
   h2,
   h3,
   h4,
   h5,
   h6 {
-    @apply font-heading text-text-primary;
+    @apply font-heading text-text-primary transition-colors duration-300;
+  }
+
+  .dark h1,
+  .dark h2,
+  .dark h3,
+  .dark h4,
+  .dark h5,
+  .dark h6 {
+    @apply text-gray-100;
+  }
+
+  input,
+  textarea,
+  select {
+    @apply transition-colors duration-300;
+  }
+
+  .dark input,
+  .dark textarea,
+  .dark select {
+    @apply bg-gray-900 text-gray-100 border-gray-700 placeholder-gray-500;
+  }
+
+  .dark input:focus,
+  .dark textarea:focus,
+  .dark select:focus {
+    @apply border-sand ring-sand/20;
+  }
+}
+
+/* Fallback semantic tokens for Dark Mode inside @layer components so explicit dark:* utilities always win */
+@layer components {
+  .bg-white,
+  .bg-ivory,
+  .bg-admin-bg,
+  .bg-softgray,
+  .bg-admin-hover,
+  .border-admin-border,
+  .border-softgray,
+  .text-text-primary,
+  .text-text-secondary {
+    @apply transition-colors duration-300;
+  }
+
+  .dark .bg-white {
+    background-color: #1f2937; /* gray-800 */
+  }
+
+  .dark .bg-ivory,
+  .dark .bg-admin-bg,
+  .dark .bg-heritage-cream {
+    background-color: #111827; /* gray-900 */
+  }
+
+  .dark .bg-softgray {
+    background-color: #1e293b; /* slate-800 */
+  }
+
+  .dark .bg-admin-hover,
+  .dark .hover\:bg-admin-hover:hover {
+    background-color: #374151; /* gray-700 */
+  }
+
+  .dark .border-admin-border,
+  .dark .border-softgray,
+  .dark .divide-admin-border > :not([hidden]) ~ :not([hidden]) {
+    border-color: #374151; /* gray-700 */
+  }
+
+  .dark .text-text-primary {
+    color: #f3f4f6; /* gray-100 */
+  }
+
+  .dark .text-text-secondary,
+  .dark .text-heritage-stone {
+    color: #9ca3af; /* gray-400 */
   }
 }
 
@@ -23,40 +104,57 @@ html {
   scroll-behavior: smooth;
 }
 
-/* Elegant Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
-}
-::-webkit-scrollbar-track {
-  @apply bg-ivory;
-}
-::-webkit-scrollbar-thumb {
-  @apply bg-sage rounded-full;
-}
-::-webkit-scrollbar-thumb:hover {
-  @apply bg-forest;
+  height: 8px;
 }
 
-/* Leaflet Map Customization */
+::-webkit-scrollbar-track {
+  @apply bg-ivory dark:bg-gray-900 transition-colors duration-300;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-sage dark:bg-gray-600 rounded-full transition-colors duration-300;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-forest dark:bg-sand transition-colors duration-300;
+}
+
+/* Leaflet Dark/Light Compatibility */
 .leaflet-container {
   @apply rounded-2xl shadow-soft z-0;
 }
+
 .leaflet-popup-content-wrapper {
-  @apply rounded-xl shadow-soft border border-softgray;
+  @apply rounded-xl shadow-soft border border-softgray bg-white dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100 transition-colors duration-300;
 }
+
 .leaflet-popup-tip {
-  @apply bg-white;
+  @apply bg-white dark:bg-gray-800 transition-colors duration-300;
+}
+
+.leaflet-popup-content {
+  @apply text-text-primary dark:text-gray-100 transition-colors duration-300;
 }
 
 /* Reset style default Leaflet divIcon agar marker bulat bersih */
-.sispata-marker {
-  background: transparent;
-  border: none;
+.sispata-marker,
+.sispata-monitor-marker,
+.sispata-current-marker,
+.sispata-picker-marker,
+.facility-marker {
+  background: transparent !important;
+  border: none !important;
 }
 
-/* Reset style default Leaflet divIcon untuk monitoring */
-.sispata-monitor-marker,
-.sispata-current-marker {
-  background: transparent;
-  border: none;
+/* Print readability even when dark mode is active */
+@media print {
+  .dark body,
+  .dark .bg-white,
+  .dark .bg-ivory,
+  .dark .bg-admin-bg {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
 }

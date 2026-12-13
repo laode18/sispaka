@@ -12,11 +12,15 @@ import {
   MapPin,
 } from "lucide-react";
 import { visitorAPI } from "../services/api";
+import { useAppSettings } from "../context/AppSettingsContext"; // ✅ BARU
+import { t } from "../locales/translations";
 
 const WeatherWidget = ({ variant = "large" }) => {
   const [weather, setWeather] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+
+  const { language } = useAppSettings();
 
   useEffect(() => {
     const fetchWeather = async () => {
@@ -32,7 +36,6 @@ const WeatherWidget = ({ variant = "large" }) => {
     };
 
     fetchWeather();
-    // Refresh setiap 15 menit (sesuai cache backend)
     const interval = setInterval(fetchWeather, 900000);
     return () => clearInterval(interval);
   }, []);
@@ -58,10 +61,12 @@ const WeatherWidget = ({ variant = "large" }) => {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-2xl border border-admin-border p-6 flex items-center justify-center min-h-[180px]">
+      <div className="bg-white dark:bg-gray-800 rounded-2xl border border-admin-border dark:border-gray-700 p-6 flex items-center justify-center min-h-[180px] transition-colors duration-300">
         <div className="text-center">
-          <Loader2 className="w-6 h-6 text-forest animate-spin mx-auto mb-2" />
-          <p className="text-xs text-text-secondary">Memuat cuaca...</p>
+          <Loader2 className="w-6 h-6 text-forest dark:text-sand animate-spin mx-auto mb-2" />
+          <p className="text-xs text-text-secondary dark:text-gray-400 transition-colors duration-300">
+            {t("common", "loading", language)}
+          </p>
         </div>
       </div>
     );
@@ -69,9 +74,9 @@ const WeatherWidget = ({ variant = "large" }) => {
 
   if (error || !weather) {
     return (
-      <div className="bg-white rounded-2xl border border-admin-border p-6 text-center">
-        <p className="text-sm text-text-secondary">
-          Cuaca tidak tersedia saat ini
+      <div className="bg-white dark:bg-gray-800 rounded-2xl border border-admin-border dark:border-gray-700 p-6 text-center transition-colors duration-300">
+        <p className="text-sm text-text-secondary dark:text-gray-400 transition-colors duration-300">
+          {t("weather", "unavailable", language)}
         </p>
       </div>
     );
@@ -89,7 +94,6 @@ const WeatherWidget = ({ variant = "large" }) => {
         animate={{ opacity: 1, y: 0 }}
         className="bg-gradient-to-br from-forest-deep to-forest text-white rounded-2xl p-6 shadow-elevated relative overflow-hidden"
       >
-        {/* Decorative background */}
         <div className="absolute -right-8 -top-8 w-40 h-40 bg-white/5 rounded-full blur-2xl" />
         <div className="absolute -left-8 -bottom-8 w-32 h-32 bg-sand/10 rounded-full blur-2xl" />
 
@@ -97,7 +101,7 @@ const WeatherWidget = ({ variant = "large" }) => {
           <div className="flex items-center gap-2 mb-4">
             <MapPin className="w-4 h-4 text-sand" />
             <span className="text-xs font-semibold text-sand uppercase tracking-wider">
-              Cuaca Kawasan Saat Ini
+              {t("weather", "currentWeather", language)}
             </span>
           </div>
 
@@ -121,12 +125,16 @@ const WeatherWidget = ({ variant = "large" }) => {
           <div className="bg-white/10 backdrop-blur-sm rounded-xl p-3 border border-white/10 mb-3">
             <p className="text-sm font-medium text-sand mb-1">{rec.message}</p>
             <p className="text-xs text-gray-200">
-              <span className="font-semibold">Waktu terbaik:</span>{" "}
+              <span className="font-semibold">
+                {t("weather", "bestTime", language)}:
+              </span>{" "}
               {rec.best_time}
             </p>
           </div>
 
-          <p className="text-xs text-gray-300 italic">💡 {rec.tip}</p>
+          <p className="text-xs text-gray-300 italic">
+            💡 {t("weather", "tip", language)}: {rec.tip}
+          </p>
         </div>
       </motion.div>
     );
@@ -136,10 +144,10 @@ const WeatherWidget = ({ variant = "large" }) => {
   // VARIANT: COMPACT (Untuk Admin Dashboard)
   // ==========================================
   return (
-    <div className="bg-white rounded-xl border border-admin-border p-4">
+    <div className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-4 transition-colors duration-300">
       <div className="flex items-center justify-between mb-2">
-        <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider">
-          Cuaca Kawasan
+        <p className="text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider transition-colors duration-300">
+          {t("weather", "currentWeather", language)}
         </p>
         <span className="text-[10px] text-status-success bg-status-success/10 px-2 py-0.5 rounded-full font-semibold">
           LIVE
@@ -148,15 +156,15 @@ const WeatherWidget = ({ variant = "large" }) => {
       <div className="flex items-center gap-3">
         {getWeatherIcon(weather.weather_condition)}
         <div>
-          <p className="font-heading text-xl font-bold text-text-primary">
+          <p className="font-heading text-xl font-bold text-text-primary dark:text-gray-100 transition-colors duration-300">
             {weather.temperature}°C
           </p>
-          <p className="text-xs text-text-secondary">
+          <p className="text-xs text-text-secondary dark:text-gray-400 transition-colors duration-300">
             {weather.weather_condition}
           </p>
         </div>
       </div>
-      <p className="text-[11px] text-text-secondary mt-2 pt-2 border-t border-admin-border">
+      <p className="text-[11px] text-text-secondary dark:text-gray-400 mt-2 pt-2 border-t border-admin-border dark:border-gray-700 transition-colors duration-300">
         {rec.icon} {rec.message}
       </p>
     </div>

@@ -12,8 +12,11 @@ import {
   EyeOff,
   Leaf,
 } from "lucide-react";
+import { useAppSettings } from "../../context/AppSettingsContext";
+import { t } from "../../locales/translations";
 
 const AdminLogin = () => {
+  const { language } = useAppSettings();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
@@ -26,7 +29,7 @@ const AdminLogin = () => {
 
   useEffect(() => {
     if (user) {
-      navigate("/admin/dashboard", { replace: true });
+      navigate("/admin", { replace: true });
     }
   }, [user, navigate]);
 
@@ -39,17 +42,15 @@ const AdminLogin = () => {
     setLoading(false);
 
     if (result.success) {
-      navigate("/admin/dashboard");
+      navigate("/admin");
     } else {
-      setError(result.message || "Username atau password salah.");
+      setError(result.message || t("login", "invalidCreds", language));
     }
   };
 
   return (
-    <div className="min-h-screen flex bg-white">
-      {/* ==========================================
-          LEFT PANEL - Branding & Visual
-      ========================================== */}
+    <div className="min-h-screen flex bg-white dark:bg-gray-900 transition-colors duration-300">
+      {/* LEFT PANEL - Branding & Visual */}
       <div className="hidden lg:flex lg:w-1/2 relative bg-forest-deep overflow-hidden">
         <div className="absolute inset-0 opacity-10">
           <div className="absolute top-20 left-20 w-72 h-72 bg-sand rounded-full blur-3xl" />
@@ -80,7 +81,7 @@ const AdminLogin = () => {
                 SISPATA
               </h1>
               <p className="text-[10px] text-gray-400 tracking-widest uppercase mt-1">
-                Tourism Management System
+                {t("nav", "adminSub", language)}
               </p>
             </div>
           </motion.div>
@@ -93,24 +94,24 @@ const AdminLogin = () => {
           >
             <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full text-xs font-medium text-sand mb-6">
               <ShieldCheck className="w-3.5 h-3.5" />
-              Portal Pengelola Resmi
+              {t("login", "portal", language)}
             </div>
 
             <h2 className="font-heading text-4xl text-sand font-bold leading-tight mb-4">
-              Kelola Kawasan <br />
-              <span className="text-sand">Cagar Budaya</span> dengan Cerdas
+              {t("login", "title", language)} <br />
+              <span className="text-sand">
+                {t("login", "subtitle", language)}
+              </span>
             </h2>
             <p className="text-gray-300 text-sm leading-relaxed mb-8">
-              Sistem Pendukung Keputusan Pariwisata Berkelanjutan Berbasis
-              Artificial Intelligence untuk Kawasan Cagar Budaya Nasional Gua
-              Liangkobori.
+              {t("login", "description", language)}
             </p>
 
             <div className="space-y-3">
               {[
-                { icon: Leaf, text: "Pariwisata Berkelanjutan" },
-                { icon: ShieldCheck, text: "Monitoring Real-time" },
-                { icon: MapPin, text: "Analitik Berbasis AI" },
+                { icon: Leaf, text: t("login", "feature1", language) },
+                { icon: ShieldCheck, text: t("login", "feature2", language) },
+                { icon: MapPin, text: t("login", "feature3", language) },
               ].map((item, idx) => (
                 <motion.div
                   key={idx}
@@ -134,15 +135,13 @@ const AdminLogin = () => {
             transition={{ delay: 0.8 }}
             className="text-xs text-gray-500"
           >
-            © 2024 SISPATA. Hak Cipta Dilindungi.
+            {t("footer", "rights", language).replace("2026", "2024")}
           </motion.p>
         </div>
       </div>
 
-      {/* ==========================================
-          RIGHT PANEL - Login Form
-      ========================================== */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 md:p-12 bg-admin-bg">
+      {/* RIGHT PANEL - Login Form */}
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 md:p-12 bg-admin-bg dark:bg-gray-900 transition-colors duration-300">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -154,29 +153,29 @@ const AdminLogin = () => {
               <MapPin className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="font-heading text-lg font-bold text-forest-deep leading-none">
+              <h1 className="font-heading text-lg font-bold text-forest-deep dark:text-gray-100 leading-none transition-colors duration-300">
                 SISPATA
               </h1>
-              <p className="text-[10px] text-text-secondary tracking-widest uppercase mt-0.5">
-                Tourism Management
+              <p className="text-[10px] text-text-secondary dark:text-gray-400 tracking-widest uppercase mt-0.5 transition-colors duration-300">
+                {t("nav", "adminSub", language)}
               </p>
             </div>
           </div>
 
           <Link
             to="/"
-            className="inline-flex items-center gap-2 text-sm text-text-secondary hover:text-forest transition-colors mb-8 group"
+            className="inline-flex items-center gap-2 text-sm text-text-secondary dark:text-gray-400 hover:text-forest dark:hover:text-sand transition-colors mb-8 group"
           >
             <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-            Kembali ke Situs Publik
+            {t("login", "backToPublic", language)}
           </Link>
 
           <div className="mb-8">
-            <h2 className="font-heading text-2xl font-bold text-text-primary mb-2">
-              Masuk ke Dashboard
+            <h2 className="font-heading text-2xl font-bold text-text-primary dark:text-gray-100 mb-2 transition-colors duration-300">
+              {t("login", "loginTitle", language)}
             </h2>
-            <p className="text-sm text-text-secondary">
-              Silakan masukkan kredensial Anda untuk mengakses panel pengelola.
+            <p className="text-sm text-text-secondary dark:text-gray-400 transition-colors duration-300">
+              {t("login", "loginDesc", language)}
             </p>
           </div>
 
@@ -195,17 +194,17 @@ const AdminLogin = () => {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">
-                Username
+              <label className="block text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-2 transition-colors duration-300">
+                {t("login", "username", language)}
               </label>
               <div className="relative">
-                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary" />
+                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary dark:text-gray-500 transition-colors duration-300" />
                 <input
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full pl-11 pr-4 py-3 bg-white border border-admin-border rounded-xl text-text-primary placeholder:text-text-secondary/50 focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all text-sm"
-                  placeholder="Masukkan username"
+                  className="w-full pl-11 pr-4 py-3 bg-white dark:bg-gray-800 border border-admin-border dark:border-gray-700 rounded-xl text-text-primary dark:text-gray-100 placeholder:text-text-secondary/50 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-forest/20 dark:focus:ring-sand/20 focus:border-forest dark:focus:border-sand transition-all text-sm duration-300"
+                  placeholder={t("login", "usernamePlaceholder", language)}
                   required
                   autoComplete="username"
                 />
@@ -214,31 +213,31 @@ const AdminLogin = () => {
 
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider">
-                  Password
+                <label className="block text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider transition-colors duration-300">
+                  {t("login", "password", language)}
                 </label>
                 <Link
                   to="/admin/forgot-password"
-                  className="text-sm text-forest hover:text-forest-deep font-medium hover:underline"
+                  className="text-sm text-forest dark:text-sand hover:text-forest-deep dark:hover:text-sand-light font-medium hover:underline transition-colors duration-300"
                 >
-                  Lupa password?
+                  {t("login", "forgotPassword", language)}
                 </Link>
               </div>
               <div className="relative">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary" />
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary dark:text-gray-500 transition-colors duration-300" />
                 <input
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-11 pr-11 py-3 bg-white border border-admin-border rounded-xl text-text-primary placeholder:text-text-secondary/50 focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all text-sm"
-                  placeholder="Masukkan password"
+                  className="w-full pl-11 pr-11 py-3 bg-white dark:bg-gray-800 border border-admin-border dark:border-gray-700 rounded-xl text-text-primary dark:text-gray-100 placeholder:text-text-secondary/50 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-forest/20 dark:focus:ring-sand/20 focus:border-forest dark:focus:border-sand transition-all text-sm duration-300"
+                  placeholder={t("login", "passwordPlaceholder", language)}
                   required
                   autoComplete="current-password"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary transition-colors"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-text-secondary dark:text-gray-500 hover:text-text-primary dark:hover:text-gray-100 transition-colors duration-300"
                 >
                   {showPassword ? (
                     <EyeOff className="w-4 h-4" />
@@ -255,37 +254,37 @@ const AdminLogin = () => {
                 id="remember"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                className="w-4 h-4 rounded border-admin-border text-forest focus:ring-forest/20 cursor-pointer accent-forest"
+                className="w-4 h-4 rounded border-admin-border dark:border-gray-600 text-forest dark:text-sand focus:ring-forest/20 dark:focus:ring-sand/20 cursor-pointer accent-forest dark:accent-sand transition-colors duration-300"
               />
               <label
                 htmlFor="remember"
-                className="text-sm text-text-secondary cursor-pointer select-none"
+                className="text-sm text-text-secondary dark:text-gray-400 cursor-pointer select-none transition-colors duration-300"
               >
-                Ingat saya di perangkat ini
+                {t("login", "rememberMe", language)}
               </label>
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-forest text-white py-3 rounded-xl font-semibold text-sm hover:bg-forest-deep transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-soft hover:shadow-elevated"
+              className="w-full bg-forest dark:bg-sand text-white dark:text-forest-deep py-3 rounded-xl font-semibold text-sm hover:bg-forest-deep dark:hover:bg-sand-light transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-soft hover:shadow-elevated"
             >
               {loading ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  Memverifikasi...
+                  <div className="w-4 h-4 border-2 border-white/30 dark:border-forest-deep/30 border-t-white dark:border-t-forest-deep rounded-full animate-spin" />
+                  {t("login", "verifying", language)}
                 </>
               ) : (
                 <>
-                  Masuk ke Dashboard
+                  {t("login", "loginButton", language)}
                   <ArrowLeft className="w-4 h-4 rotate-180" />
                 </>
               )}
             </button>
           </form>
 
-          <p className="text-center text-xs text-text-secondary mt-10">
-            Dilindungi dengan enkripsi standar industri (Bcrypt & JWT)
+          <p className="text-center text-xs text-text-secondary dark:text-gray-400 mt-10 transition-colors duration-300">
+            {t("login", "security", language)}
           </p>
         </motion.div>
       </div>

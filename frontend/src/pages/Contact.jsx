@@ -10,16 +10,12 @@ import {
 } from "react-icons/fa";
 import { visitorAPI } from "../services/api";
 import { toast } from "react-toastify";
-
-const CATEGORIES = [
-  { value: "general", label: "Pertanyaan Umum", icon: "❓" },
-  { value: "visit_info", label: "Informasi Kunjungan", icon: "🗺️" },
-  { value: "suggestion", label: "Saran & Masukan", icon: "💡" },
-  { value: "complaint", label: "Kritik & Keluhan", icon: "⚠️" },
-  { value: "other", label: "Lainnya", icon: "📝" },
-];
+import { useAppSettings } from "../context/AppSettingsContext";
+import { t } from "../locales/translations";
 
 const Contact = () => {
+  const { language } = useAppSettings();
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -41,15 +37,11 @@ const Contact = () => {
           visitorAPI.getSiteContents(),
         ]);
         setContactInfo(infoRes.data);
-
         const contactContent = contentRes.data.find(
           (c) => c.section === "contact" || c.section === "contact_info",
         );
-        if (contactContent) {
-          setDynamicContent(contactContent);
-        }
+        if (contactContent) setDynamicContent(contactContent);
       } catch (error) {
-        // Fallback jika endpoint belum ada datanya atau error
         setContactInfo({
           office_address:
             "Kawasan Cagar Budaya Nasional Gua Liangkobori, Sulawesi Tenggara",
@@ -71,9 +63,7 @@ const Contact = () => {
     setLoading(true);
     try {
       await visitorAPI.submitContact(formData);
-      toast.success(
-        "✅ Pesan Anda berhasil dikirim! Kami akan membalas segera.",
-      );
+      toast.success(t("contact", "sendSuccess", language));
       setSubmitted(true);
       setFormData({
         name: "",
@@ -85,32 +75,55 @@ const Contact = () => {
       });
       setTimeout(() => setSubmitted(false), 5000);
     } catch (error) {
-      toast.error(error.response?.data?.detail || "Gagal mengirim pesan.");
+      toast.error(
+        error.response?.data?.detail || t("contact", "sendFail", language),
+      );
     } finally {
       setLoading(false);
     }
   };
 
+  const categories = [
+    {
+      value: "general",
+      label: t("contact", "catGeneral", language),
+      icon: "❓",
+    },
+    {
+      value: "visit_info",
+      label: t("contact", "catVisitInfo", language),
+      icon: "🗺️",
+    },
+    {
+      value: "suggestion",
+      label: t("contact", "catSuggestion", language),
+      icon: "💡",
+    },
+    {
+      value: "complaint",
+      label: t("contact", "catComplaint", language),
+      icon: "⚠️",
+    },
+    { value: "other", label: t("contact", "catOther", language), icon: "📝" },
+  ];
+
   return (
-    <div className="min-h-[calc(100vh-80px)] bg-ivory py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-[calc(100vh-80px)] bg-ivory dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8 transition-colors duration-300">
       <div className="max-w-6xl mx-auto">
-        {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           className="text-center mb-12"
         >
-          <h1 className="font-heading text-4xl md:text-5xl font-bold text-forest-deep mb-4">
-            {dynamicContent?.title || "Hubungi Kami"}
+          <h1 className="font-heading text-4xl md:text-5xl font-bold text-forest-deep dark:text-gray-100 mb-4 transition-colors duration-300">
+            {dynamicContent?.title || t("contact", "title", language)}
           </h1>
-          <p className="text-text-secondary text-lg max-w-2xl mx-auto whitespace-pre-line">
-            {dynamicContent?.content ||
-              "Punya pertanyaan sebelum berkunjung? Ingin memberikan saran atau kritik? Tim kami siap membantu Anda."}
+          <p className="text-text-secondary dark:text-gray-400 text-lg max-w-2xl mx-auto whitespace-pre-line transition-colors duration-300">
+            {dynamicContent?.content || t("contact", "subtitle", language)}
           </p>
         </motion.div>
 
         <div className="grid lg:grid-cols-3 gap-8">
-          {/* Kolom Kiri: Info Kontak */}
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
@@ -119,7 +132,7 @@ const Contact = () => {
           >
             <div className="bg-gradient-to-br from-forest-deep to-forest text-white rounded-2xl p-8 shadow-soft sticky top-24">
               <h2 className="font-heading text-2xl font-bold mb-6 text-sand">
-                Informasi Kontak
+                {t("contact", "infoTitle", language)}
               </h2>
 
               {contactInfo ? (
@@ -130,7 +143,7 @@ const Contact = () => {
                     </div>
                     <div>
                       <p className="text-xs text-sand uppercase tracking-wider mb-1 font-semibold">
-                        Alamat
+                        {t("contact", "address", language)}
                       </p>
                       <p className="text-sm text-gray-100 leading-relaxed">
                         {contactInfo.office_address}
@@ -143,13 +156,14 @@ const Contact = () => {
                     </div>
                     <div>
                       <p className="text-xs text-sand uppercase tracking-wider mb-1 font-semibold">
-                        Telepon
+                        {t("contact", "phone", language)}
                       </p>
                       <p className="text-sm text-gray-100">
                         {contactInfo.phone}
                       </p>
                       <p className="text-xs text-gray-400 mt-1">
-                        Darurat: {contactInfo.emergency_contact}
+                        {t("contact", "emergency", language)}{" "}
+                        {contactInfo.emergency_contact}
                       </p>
                     </div>
                   </div>
@@ -159,7 +173,7 @@ const Contact = () => {
                     </div>
                     <div>
                       <p className="text-xs text-sand uppercase tracking-wider mb-1 font-semibold">
-                        Email
+                        {t("contact", "email", language)}
                       </p>
                       <p className="text-sm text-gray-100 break-all">
                         {contactInfo.email}
@@ -172,7 +186,7 @@ const Contact = () => {
                     </div>
                     <div>
                       <p className="text-xs text-sand uppercase tracking-wider mb-1 font-semibold">
-                        Jam Operasional
+                        {t("contact", "operationalHours", language)}
                       </p>
                       <p className="text-sm text-gray-100">
                         {contactInfo.operational_hours}
@@ -183,34 +197,31 @@ const Contact = () => {
               ) : (
                 <div className="flex items-center justify-center h-40">
                   <p className="text-gray-300 text-sm animate-pulse">
-                    Memuat informasi kontak...
+                    {t("contact", "loadingInfo", language)}
                   </p>
                 </div>
               )}
 
               <div className="mt-8 pt-6 border-t border-white/20">
                 <p className="text-xs text-sand mb-2 font-semibold flex items-center gap-1">
-                  <span>💡</span> Tips:
+                  <span>💡</span> {t("contact", "tipsTitle", language)}
                 </p>
                 <p className="text-xs text-gray-300 leading-relaxed">
-                  Untuk pertanyaan mendesak seputar kunjungan, disarankan
-                  menghubungi nomor telepon kami. Untuk saran/kritik, silakan
-                  gunakan form di samping.
+                  {t("contact", "tipsDesc", language)}
                 </p>
               </div>
             </div>
           </motion.div>
 
-          {/* Kolom Kanan: Form */}
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.2 }}
             className="lg:col-span-2"
           >
-            <div className="bg-white rounded-2xl p-6 md:p-8 shadow-soft border border-admin-border">
-              <h2 className="font-heading text-2xl font-bold text-forest-deep mb-6">
-                Kirim Pesan Kepada Kami
+            <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 md:p-8 shadow-soft border border-softgray dark:border-gray-700 transition-colors duration-300">
+              <h2 className="font-heading text-2xl font-bold text-forest-deep dark:text-gray-100 mb-6 transition-colors duration-300">
+                {t("contact", "formTitle", language)}
               </h2>
 
               {submitted && (
@@ -221,8 +232,7 @@ const Contact = () => {
                 >
                   <FaCheckCircle className="text-xl flex-shrink-0" />
                   <span className="text-sm font-medium">
-                    Pesan berhasil dikirim! Tim kami akan membalas dalam 1x24
-                    jam.
+                    {t("contact", "successBanner", language)}
                   </span>
                 </motion.div>
               )}
@@ -230,8 +240,8 @@ const Contact = () => {
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="grid md:grid-cols-2 gap-5">
                   <div>
-                    <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                      Nama Lengkap *
+                    <label className="block text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-1.5 transition-colors duration-300">
+                      {t("contact", "fullName", language)}
                     </label>
                     <input
                       type="text"
@@ -239,13 +249,17 @@ const Contact = () => {
                       value={formData.name}
                       onChange={handleChange}
                       required
-                      className="w-full px-4 py-3 bg-admin-bg border border-admin-border rounded-xl text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all"
-                      placeholder="Nama Anda"
+                      className="w-full px-4 py-3 bg-admin-bg dark:bg-gray-700 border border-softgray dark:border-gray-600 rounded-xl text-sm text-text-primary dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all duration-300"
+                      placeholder={t(
+                        "contact",
+                        "fullNamePlaceholder",
+                        language,
+                      )}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                      Email *
+                    <label className="block text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-1.5 transition-colors duration-300">
+                      {t("contact", "emailLabel", language)}
                     </label>
                     <input
                       type="email"
@@ -253,7 +267,7 @@ const Contact = () => {
                       value={formData.email}
                       onChange={handleChange}
                       required
-                      className="w-full px-4 py-3 bg-admin-bg border border-admin-border rounded-xl text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all"
+                      className="w-full px-4 py-3 bg-admin-bg dark:bg-gray-700 border border-softgray dark:border-gray-600 rounded-xl text-sm text-text-primary dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all duration-300"
                       placeholder="email@contoh.com"
                     />
                   </div>
@@ -261,29 +275,29 @@ const Contact = () => {
 
                 <div className="grid md:grid-cols-2 gap-5">
                   <div>
-                    <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                      No. Telepon (Opsional)
+                    <label className="block text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-1.5 transition-colors duration-300">
+                      {t("contact", "phoneOptional", language)}
                     </label>
                     <input
                       type="tel"
                       name="phone"
                       value={formData.phone}
                       onChange={handleChange}
-                      className="w-full px-4 py-3 bg-admin-bg border border-admin-border rounded-xl text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all"
+                      className="w-full px-4 py-3 bg-admin-bg dark:bg-gray-700 border border-softgray dark:border-gray-600 rounded-xl text-sm text-text-primary dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all duration-300"
                       placeholder="+62 812-..."
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                      Kategori *
+                    <label className="block text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-1.5 transition-colors duration-300">
+                      {t("contact", "category", language)}
                     </label>
                     <select
                       name="category"
                       value={formData.category}
                       onChange={handleChange}
-                      className="w-full px-4 py-3 bg-admin-bg border border-admin-border rounded-xl text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all appearance-none cursor-pointer"
+                      className="w-full px-4 py-3 bg-admin-bg dark:bg-gray-700 border border-softgray dark:border-gray-600 rounded-xl text-sm text-text-primary dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all duration-300 appearance-none cursor-pointer"
                     >
-                      {CATEGORIES.map((cat) => (
+                      {categories.map((cat) => (
                         <option key={cat.value} value={cat.value}>
                           {cat.icon} {cat.label}
                         </option>
@@ -293,8 +307,8 @@ const Contact = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                    Subjek *
+                  <label className="block text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-1.5 transition-colors duration-300">
+                    {t("contact", "subject", language)}
                   </label>
                   <input
                     type="text"
@@ -302,14 +316,14 @@ const Contact = () => {
                     value={formData.subject}
                     onChange={handleChange}
                     required
-                    className="w-full px-4 py-3 bg-admin-bg border border-admin-border rounded-xl text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all"
-                    placeholder="Contoh: Pertanyaan tentang jam buka"
+                    className="w-full px-4 py-3 bg-admin-bg dark:bg-gray-700 border border-softgray dark:border-gray-600 rounded-xl text-sm text-text-primary dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all duration-300"
+                    placeholder={t("contact", "subjectPlaceholder", language)}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                    Pesan *
+                  <label className="block text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-1.5 transition-colors duration-300">
+                    {t("contact", "message", language)}
                   </label>
                   <textarea
                     name="message"
@@ -317,31 +331,31 @@ const Contact = () => {
                     onChange={handleChange}
                     required
                     rows="6"
-                    className="w-full px-4 py-3 bg-admin-bg border border-admin-border rounded-xl text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all resize-none"
-                    placeholder="Tuliskan pertanyaan, saran, atau kritik Anda secara detail..."
+                    className="w-full px-4 py-3 bg-admin-bg dark:bg-gray-700 border border-softgray dark:border-gray-600 rounded-xl text-sm text-text-primary dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition-all duration-300 resize-none"
+                    placeholder={t("contact", "messagePlaceholder", language)}
                   ></textarea>
                 </div>
 
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-forest text-white py-3.5 rounded-xl font-semibold hover:bg-forest-deep transition-all duration-300 shadow-soft hover:shadow-md flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed mt-2"
+                  className="w-full bg-forest dark:bg-sand text-white dark:text-forest-deep py-3.5 rounded-xl font-semibold hover:bg-forest-deep dark:hover:bg-sand-light transition-all duration-300 shadow-soft hover:shadow-md flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed mt-2"
                 >
                   {loading ? (
                     <>
-                      <div className="animate-spin rounded-full h-5 w-5 border-t-2 border-b-2 border-white"></div>{" "}
-                      Mengirim...
+                      <div className="animate-spin rounded-full h-5 w-5 border-t-2 border-b-2 border-white dark:border-forest-deep"></div>{" "}
+                      {t("contact", "sending", language)}
                     </>
                   ) : (
                     <>
-                      <FaPaperPlane className="text-sm" /> Kirim Pesan
+                      <FaPaperPlane className="text-sm" />{" "}
+                      {t("contact", "sendBtn", language)}
                     </>
                   )}
                 </button>
 
-                <p className="text-xs text-text-secondary text-center mt-4">
-                  Dengan mengirim pesan, Anda menyetujui bahwa data Anda akan
-                  digunakan hanya untuk keperluan respons dari tim pengelola.
+                <p className="text-xs text-text-secondary dark:text-gray-400 text-center mt-4 transition-colors duration-300">
+                  {t("contact", "privacyNote", language)}
                 </p>
               </form>
             </div>

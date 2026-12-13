@@ -35,6 +35,8 @@ import PageHeader from "../../components/admin/PageHeader";
 import StatCard from "../../components/admin/StatCard";
 import StatusBadge from "../../components/admin/StatusBadge";
 import { adminAPI } from "../../services/api";
+import { useAppSettings } from "../../context/AppSettingsContext";
+import { t } from "../../locales/translations";
 
 const PIE_COLORS = [
   "#183D32",
@@ -54,6 +56,7 @@ const WEATHER_COLORS = [
 ];
 
 const AdminAnalytics = () => {
+  const { language } = useAppSettings();
   const [period, setPeriod] = useState("week");
   const [loading, setLoading] = useState(true);
 
@@ -67,10 +70,10 @@ const AdminAnalytics = () => {
   const [weatherData, setWeatherData] = useState([]);
 
   const periodLabels = {
-    day: "Hari Ini",
-    week: "7 Hari Terakhir",
-    month: "30 Hari Terakhir",
-    year: "Tahun Ini",
+    day: t("adminAnalytics", "periodDay", language),
+    week: t("adminAnalytics", "period7d", language),
+    month: t("adminAnalytics", "period30d", language),
+    year: t("adminAnalytics", "period1y", language),
   };
 
   useEffect(() => {
@@ -113,13 +116,13 @@ const AdminAnalytics = () => {
         setWeatherData(weatherRes.data);
       } catch (error) {
         console.error("Gagal memuat analitik:", error);
-        toast.error("Gagal memuat data analitik dari server.");
+        toast.error(t("adminAnalytics", "loadFail", language));
       } finally {
         setLoading(false);
       }
     };
     fetchData();
-  }, [period]);
+  }, [period, language]);
 
   const totalVisitors = useMemo(
     () => trends.reduce((sum, item) => sum + (item.actual || 0), 0),
@@ -137,7 +140,7 @@ const AdminAnalytics = () => {
     () =>
       destDistribution.length > 0
         ? destDistribution[0]
-        : { name: "Belum ada data", percentage: 0 },
+        : { name: t("adminAnalytics", "noData", language), percentage: 0 },
     [destDistribution],
   );
 
@@ -151,69 +154,84 @@ const AdminAnalytics = () => {
 
       const sections = [
         {
-          name: "Tren Kunjungan",
+          name: t("adminAnalytics", "visitTrendTitle", language),
           rows: trends.map((t) => ({
             Tanggal: t.date,
-            "Pengunjung Aktual": t.actual ?? 0,
-            "Prediksi AI": t.predicted ?? 0,
+            [t("adminAnalytics", "actual", language)]: t.actual ?? 0,
+            [t("adminAnalytics", "predictedAI", language)]: t.predicted ?? 0,
           })),
         },
         {
-          name: "Tren Bulanan",
+          name: t("adminAnalytics", "monthlyTitle", language),
           rows: monthlyData.map((m) => ({
             Bulan: m.month,
-            "Total Pengunjung": m.visitors,
+            [t("adminAnalytics", "totalVisitors", language)]: m.visitors,
           })),
         },
         {
-          name: "Distribusi Cuaca",
+          name: t("adminAnalytics", "weatherTitle", language),
           rows: weatherData.map((w) => ({
-            "Kondisi Cuaca": w.weather,
-            "Jumlah Kunjungan": w.visitors,
+            [t("contact", "catOther", language) === "Lainnya"
+              ? "Kondisi Cuaca"
+              : t("adminAnalytics", "weatherTitle", language).split(" ")[0] +
+                " " +
+                w.weather]: w.weather,
+            [t("adminAnalytics", "totalVisitors", language)]: w.visitors,
           })),
         },
         {
-          name: "Distribusi Destinasi",
+          name: t("adminAnalytics", "destDistTitle", language),
           rows: destDistribution.map((d) => ({
-            Destinasi: d.name,
-            "Jumlah Kunjungan": d.value,
+            [t("adminDestinations", "colDest", language)]: d.name,
+            [t("adminAnalytics", "totalVisitors", language)]: d.value,
             Persentase: `${d.percentage}%`,
           })),
         },
       ].filter((s) => s.rows.length > 0);
 
       if (sections.length === 0) {
-        toast.warning("Tidak ada data analitik untuk diekspor.");
+        toast.warning(t("adminAnalytics", "noExportData", language));
         return;
       }
 
       const options = {
-        title: "Laporan Analisis Kunjungan Kawasan",
+        title: t("adminAnalytics", "title", language),
         sections,
         meta: [
-          ["Periode", periodLabels[period]],
-          ["Total Pengunjung", totalVisitors.toLocaleString("id-ID")],
+          [
+            t("adminAnalytics", "periodPrefix", language).replace(":", ""),
+            periodLabels[period],
+          ],
+          [
+            t("adminAnalytics", "totalVisitors", language),
+            totalVisitors.toLocaleString(language === "id" ? "id-ID" : "en-US"),
+          ],
         ],
       };
 
       if (format === "Excel") await exportToExcel(null, filename, options);
       else if (format === "PDF")
-        exportToPDF(null, filename, "Laporan Analisis", options);
+        exportToPDF(
+          null,
+          filename,
+          t("adminAnalytics", "title", language),
+          options,
+        );
       else exportToCSV(sections[0].rows, filename);
 
-      toast.success(`File analitik ${format} berhasil diunduh.`);
+      toast.success(t("adminAnalytics", "exportSuccess", language));
     } catch (error) {
       console.error("Gagal mengekspor analitik:", error);
-      toast.error("Gagal mengekspor laporan analitik.");
+      toast.error(t("adminAnalytics", "exportFail", language));
     }
   };
 
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center h-[60vh]">
-        <Loader2 className="w-10 h-10 text-forest animate-spin mb-4" />
-        <p className="text-text-secondary font-medium">
-          Memuat data analitik...
+        <Loader2 className="w-10 h-10 text-forest dark:text-sand animate-spin mb-4" />
+        <p className="text-text-secondary dark:text-gray-400 font-medium transition-colors duration-300">
+          {t("adminAnalytics", "loading", language)}
         </p>
       </div>
     );
@@ -222,11 +240,11 @@ const AdminAnalytics = () => {
   return (
     <div>
       <PageHeader
-        title="Analisis Kunjungan"
-        description="Analisis tren, pola, cuaca, dan perilaku wisatawan berbasis data real."
+        title={t("adminAnalytics", "title", language)}
+        description={t("adminAnalytics", "desc", language)}
         breadcrumb={[
-          { label: "Analisis & AI" },
-          { label: "Analisis Kunjungan" },
+          { label: t("nav", "groupAI", language) },
+          { label: t("adminAnalytics", "title", language) },
         ]}
         action={
           <div className="flex items-center gap-2">
@@ -234,7 +252,11 @@ const AdminAnalytics = () => {
               <button
                 key={fmt}
                 onClick={() => handleExport(fmt)}
-                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors ${fmt === "Excel" ? "bg-forest text-white hover:bg-forest-deep shadow-soft" : "bg-white border border-admin-border text-text-primary hover:bg-forest/5"}`}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
+                  fmt === "Excel"
+                    ? "bg-forest dark:bg-sand text-white dark:text-forest-deep hover:bg-forest-deep dark:hover:bg-sand-light shadow-soft"
+                    : "bg-white dark:bg-gray-800 border border-admin-border dark:border-gray-700 text-text-primary dark:text-gray-100 hover:bg-forest/5 dark:hover:bg-gray-700"
+                }`}
               >
                 <Download className="w-4 h-4" /> {fmt}
               </button>
@@ -245,25 +267,32 @@ const AdminAnalytics = () => {
 
       {/* Period Filter */}
       <div className="flex items-center justify-between mb-6">
-        <div className="inline-flex bg-white p-1 rounded-lg border border-admin-border">
+        <div className="inline-flex bg-white dark:bg-gray-800 p-1 rounded-lg border border-admin-border dark:border-gray-700 transition-colors duration-300">
           {[
-            { value: "day", label: "Harian" },
-            { value: "week", label: "Mingguan" },
-            { value: "month", label: "Bulanan" },
-            { value: "year", label: "Tahunan" },
+            { value: "day", label: t("adminAnalytics", "periodDay", language) },
+            { value: "week", label: t("adminAnalytics", "period7d", language) },
+            {
+              value: "month",
+              label: t("adminAnalytics", "period30d", language),
+            },
+            { value: "year", label: t("adminAnalytics", "period1y", language) },
           ].map((tab) => (
             <button
               key={tab.value}
               onClick={() => setPeriod(tab.value)}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${period === tab.value ? "bg-forest text-white shadow-soft" : "text-text-secondary hover:text-text-primary hover:bg-admin-hover"}`}
+              className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
+                period === tab.value
+                  ? "bg-forest dark:bg-sand text-white dark:text-forest-deep shadow-soft"
+                  : "text-text-secondary dark:text-gray-400 hover:text-text-primary dark:hover:text-gray-100 hover:bg-admin-hover dark:hover:bg-gray-700"
+              }`}
             >
               {tab.label}
             </button>
           ))}
         </div>
-        <p className="text-sm text-text-secondary">
-          Periode:{" "}
-          <span className="font-semibold text-text-primary">
+        <p className="text-sm text-text-secondary dark:text-gray-400 transition-colors duration-300">
+          {t("adminAnalytics", "periodPrefix", language)}{" "}
+          <span className="font-semibold text-text-primary dark:text-gray-100 transition-colors duration-300">
             {periodLabels[period]}
           </span>
         </p>
@@ -272,19 +301,21 @@ const AdminAnalytics = () => {
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <StatCard
-          label="Total Pengunjung"
-          value={totalVisitors.toLocaleString()}
+          label={t("adminAnalytics", "totalVisitors", language)}
+          value={totalVisitors.toLocaleString(
+            language === "id" ? "id-ID" : "en-US",
+          )}
           icon={<Users className="w-5 h-5" />}
           delay={0}
         />
         <StatCard
-          label="Rata-rata Durasi"
-          value={`${stats.avg_duration || 0} mnt`}
+          label={t("adminAnalytics", "avgDuration", language)}
+          value={`${stats.avg_duration || 0} ${t("common", "minutes", language)}`}
           icon={<Clock className="w-5 h-5" />}
           delay={0.1}
         />
         <StatCard
-          label="Destinasi Terpopuler"
+          label={t("adminAnalytics", "topDest", language)}
           value={
             topDestination.name.length > 15
               ? topDestination.name.substring(0, 15) + "..."
@@ -294,7 +325,7 @@ const AdminAnalytics = () => {
           delay={0.2}
         />
         <StatCard
-          label="Jam Tertinggi"
+          label={t("adminAnalytics", "peakHour", language)}
           value={peakHour.hour}
           icon={<Activity className="w-5 h-5" />}
           delay={0.3}
@@ -307,15 +338,16 @@ const AdminAnalytics = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
-          className="lg:col-span-2 bg-white rounded-xl border border-admin-border p-6"
+          className="lg:col-span-2 bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-6 transition-colors duration-300"
         >
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="font-heading font-semibold text-text-primary text-base flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-forest" /> Tren Kunjungan
+              <h3 className="font-heading font-semibold text-text-primary dark:text-gray-100 text-base flex items-center gap-2 transition-colors duration-300">
+                <TrendingUp className="w-4 h-4 text-forest dark:text-sand" />{" "}
+                {t("adminAnalytics", "visitTrendTitle", language)}
               </h3>
-              <p className="text-xs text-text-secondary mt-0.5">
-                Jumlah pengunjung aktual vs prediksi AI
+              <p className="text-xs text-text-secondary dark:text-gray-400 mt-0.5 transition-colors duration-300">
+                {t("adminAnalytics", "visitTrendSub", language)}
               </p>
             </div>
           </div>
@@ -359,7 +391,7 @@ const AdminAnalytics = () => {
                 dataKey="actual"
                 stroke="#183D32"
                 fill="url(#colorActual)"
-                name="Aktual"
+                name={t("adminAnalytics", "actual", language)}
                 strokeWidth={2.5}
                 dot={{ r: 4 }}
               />
@@ -368,7 +400,7 @@ const AdminAnalytics = () => {
                 dataKey="predicted"
                 stroke="#B99A6B"
                 strokeDasharray="5 5"
-                name="Prediksi AI"
+                name={t("adminAnalytics", "predictedAI", language)}
                 strokeWidth={2}
                 dot={false}
               />
@@ -380,18 +412,19 @@ const AdminAnalytics = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5 }}
-          className="bg-white rounded-xl border border-admin-border p-6"
+          className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-6 transition-colors duration-300"
         >
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="font-heading font-semibold text-text-primary text-base flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-forest" /> Distribusi Destinasi
+              <h3 className="font-heading font-semibold text-text-primary dark:text-gray-100 text-base flex items-center gap-2 transition-colors duration-300">
+                <MapPin className="w-4 h-4 text-forest dark:text-sand" />{" "}
+                {t("adminAnalytics", "destDistTitle", language)}
               </h3>
             </div>
           </div>
           {destDistribution.length === 0 ? (
-            <div className="flex items-center justify-center h-[180px] text-text-secondary text-sm">
-              Belum ada data
+            <div className="flex items-center justify-center h-[180px] text-text-secondary dark:text-gray-400 text-sm transition-colors duration-300">
+              {t("adminAnalytics", "noData", language)}
             </div>
           ) : (
             <>
@@ -429,11 +462,11 @@ const AdminAnalytics = () => {
                           backgroundColor: PIE_COLORS[idx % PIE_COLORS.length],
                         }}
                       />
-                      <span className="text-text-secondary truncate max-w-[120px]">
+                      <span className="text-text-secondary dark:text-gray-400 truncate max-w-[120px] transition-colors duration-300">
                         {item.name}
                       </span>
                     </div>
-                    <span className="font-semibold text-text-primary">
+                    <span className="font-semibold text-text-primary dark:text-gray-100 transition-colors duration-300">
                       {item.percentage}%
                     </span>
                   </div>
@@ -450,16 +483,16 @@ const AdminAnalytics = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.6 }}
-          className="bg-white rounded-xl border border-admin-border p-6"
+          className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-6 transition-colors duration-300"
         >
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="font-heading font-semibold text-text-primary text-base flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-forest" /> Tren Kunjungan
-                Bulanan
+              <h3 className="font-heading font-semibold text-text-primary dark:text-gray-100 text-base flex items-center gap-2 transition-colors duration-300">
+                <Calendar className="w-4 h-4 text-forest dark:text-sand" />{" "}
+                {t("adminAnalytics", "monthlyTitle", language)}
               </h3>
-              <p className="text-xs text-text-secondary mt-0.5">
-                Total pengunjung per bulan (2 tahun terakhir)
+              <p className="text-xs text-text-secondary dark:text-gray-400 mt-0.5 transition-colors duration-300">
+                {t("adminAnalytics", "monthlySub", language)}
               </p>
             </div>
           </div>
@@ -495,7 +528,7 @@ const AdminAnalytics = () => {
                 dataKey="visitors"
                 fill="#78917A"
                 radius={[6, 6, 0, 0]}
-                name="Pengunjung"
+                name={t("adminAnalytics", "totalVisitors", language)}
               />
             </BarChart>
           </ResponsiveContainer>
@@ -505,22 +538,22 @@ const AdminAnalytics = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.7 }}
-          className="bg-white rounded-xl border border-admin-border p-6"
+          className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-6 transition-colors duration-300"
         >
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="font-heading font-semibold text-text-primary text-base flex items-center gap-2">
-                <CloudSun className="w-4 h-4 text-forest" /> Pengunjung
-                Berdasarkan Cuaca
+              <h3 className="font-heading font-semibold text-text-primary dark:text-gray-100 text-base flex items-center gap-2 transition-colors duration-300">
+                <CloudSun className="w-4 h-4 text-forest dark:text-sand" />{" "}
+                {t("adminAnalytics", "weatherTitle", language)}
               </h3>
-              <p className="text-xs text-text-secondary mt-0.5">
-                Korelasi kondisi cuaca saat check-in dengan jumlah kunjungan
+              <p className="text-xs text-text-secondary dark:text-gray-400 mt-0.5 transition-colors duration-300">
+                {t("adminAnalytics", "weatherSub", language)}
               </p>
             </div>
           </div>
           {weatherData.length === 0 ? (
-            <div className="flex items-center justify-center h-[200px] text-text-secondary text-sm">
-              Belum ada data cuaca
+            <div className="flex items-center justify-center h-[200px] text-text-secondary dark:text-gray-400 text-sm transition-colors duration-300">
+              {t("adminAnalytics", "noWeatherData", language)}
             </div>
           ) : (
             <ResponsiveContainer width="100%" height={250}>
@@ -555,7 +588,10 @@ const AdminAnalytics = () => {
                     fontSize: "12px",
                   }}
                 />
-                <Bar dataKey="visitors" name="Pengunjung">
+                <Bar
+                  dataKey="visitors"
+                  name={t("adminAnalytics", "totalVisitors", language)}
+                >
                   {weatherData.map((_, idx) => (
                     <Cell
                       key={`cell-${idx}`}
@@ -575,16 +611,17 @@ const AdminAnalytics = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.8 }}
-          className="bg-white rounded-xl border border-admin-border p-6"
+          className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-6 transition-colors duration-300"
         >
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="font-heading font-semibold text-text-primary text-base flex items-center gap-2">
-                <Clock className="w-4 h-4 text-forest" /> Pola Jam Kunjungan
+              <h3 className="font-heading font-semibold text-text-primary dark:text-gray-100 text-base flex items-center gap-2 transition-colors duration-300">
+                <Clock className="w-4 h-4 text-forest dark:text-sand" />{" "}
+                {t("adminAnalytics", "hourlyTitle", language)}
               </h3>
             </div>
             <StatusBadge
-              status={`Puncak: ${peakHour.hour}`}
+              status={`${t("adminAnalytics", "peakBadge", language)} ${peakHour.hour}`}
               variant="warning"
             />
           </div>
@@ -615,13 +652,16 @@ const AdminAnalytics = () => {
                   borderRadius: "8px",
                   fontSize: "12px",
                 }}
-                formatter={(value) => [`${value} Pengunjung`, "Total"]}
+                formatter={(value) => [
+                  `${value} ${t("dashboard", "visitorsTooltipUnit", language)}`,
+                  t("dashboard", "visitorsTooltipLabel", language),
+                ]}
               />
               <Bar
                 dataKey="visitors"
                 fill="#183D32"
                 radius={[6, 6, 0, 0]}
-                name="Pengunjung"
+                name={t("adminAnalytics", "totalVisitors", language)}
               />
             </BarChart>
           </ResponsiveContainer>
@@ -631,55 +671,62 @@ const AdminAnalytics = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.9 }}
-          className="bg-white rounded-xl border border-admin-border p-6"
+          className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-6 transition-colors duration-300"
         >
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="font-heading font-semibold text-text-primary text-base flex items-center gap-2">
-                <Activity className="w-4 h-4 text-forest" /> Pola Rute Populer
+              <h3 className="font-heading font-semibold text-text-primary dark:text-gray-100 text-base flex items-center gap-2 transition-colors duration-300">
+                <Activity className="w-4 h-4 text-forest dark:text-sand" />{" "}
+                {t("adminAnalytics", "routesTitle", language)}
               </h3>
             </div>
             <span className="text-[10px] font-semibold text-status-success bg-status-success/10 px-2 py-1 rounded-md">
-              REAL-TIME
+              {t("dashboard", "realTime", language)}
             </span>
           </div>
           {popularRoutes.length === 0 || popularRoutes[0].count === 0 ? (
-            <div className="flex items-center justify-center h-[200px] text-text-secondary text-sm">
-              Belum ada data rute yang selesai.
+            <div className="flex items-center justify-center h-[200px] text-text-secondary dark:text-gray-400 text-sm transition-colors duration-300">
+              {t("adminAnalytics", "noCompletedRoutes", language)}
             </div>
           ) : (
             <div className="space-y-3">
               {popularRoutes.map((route, idx) => (
                 <div
                   key={idx}
-                  className="p-4 rounded-lg border border-admin-border hover:border-sage/40 transition-colors"
+                  className="p-4 rounded-lg border border-admin-border dark:border-gray-700 hover:border-sage/40 dark:hover:border-sage/60 transition-colors duration-300"
                 >
                   <div className="flex items-start justify-between gap-3 mb-2">
                     <div className="flex items-center gap-2 flex-1 min-w-0">
-                      <div className="w-7 h-7 rounded-full bg-forest/10 flex items-center justify-center flex-shrink-0">
-                        <span className="text-xs font-bold text-forest">
+                      <div className="w-7 h-7 rounded-full bg-forest/10 dark:bg-forest/20 flex items-center justify-center flex-shrink-0 transition-colors duration-300">
+                        <span className="text-xs font-bold text-forest dark:text-sand transition-colors duration-300">
                           {route.rank}
                         </span>
                       </div>
                       <p
-                        className="text-sm font-medium text-text-primary truncate"
+                        className="text-sm font-medium text-text-primary dark:text-gray-100 truncate transition-colors duration-300"
                         title={route.route}
                       >
                         {route.route}
                       </p>
                     </div>
-                    <span className="text-xs font-semibold text-forest bg-forest/10 px-2 py-1 rounded-md flex-shrink-0">
+                    <span className="text-xs font-semibold text-forest dark:text-sand bg-forest/10 dark:bg-sand/10 px-2 py-1 rounded-md flex-shrink-0 transition-colors duration-300">
                       {route.percentage}%
                     </span>
                   </div>
                   <div className="ml-9">
-                    <div className="flex items-center justify-between text-xs text-text-secondary mb-1.5">
-                      <span>{route.count} sesi kunjungan</span>
-                      <span>{route.percentage}% dari total</span>
+                    <div className="flex items-center justify-between text-xs text-text-secondary dark:text-gray-400 mb-1.5 transition-colors duration-300">
+                      <span>
+                        {route.count}{" "}
+                        {t("adminAnalytics", "sessionsUnit", language)}
+                      </span>
+                      <span>
+                        {route.percentage}%{" "}
+                        {t("adminAnalytics", "ofTotal", language)}
+                      </span>
                     </div>
-                    <div className="w-full bg-admin-bg rounded-full h-1.5 overflow-hidden">
+                    <div className="w-full bg-admin-bg dark:bg-gray-700 rounded-full h-1.5 overflow-hidden transition-colors duration-300">
                       <div
-                        className="h-full bg-forest rounded-full transition-all duration-500"
+                        className="h-full bg-forest dark:bg-sand rounded-full transition-all duration-500"
                         style={{ width: `${route.percentage}%` }}
                       />
                     </div>

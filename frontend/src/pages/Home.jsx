@@ -17,6 +17,10 @@ import {
   Sparkles,
   Landmark,
 } from "lucide-react";
+
+import { useAppSettings } from "../context/AppSettingsContext";
+import { t } from "../locales/translations";
+
 import { SectionHeading } from "../components/ui/SectionHeading";
 import { DestinationCard } from "../components/ui/DestinationCard";
 import { visitorAPI } from "../services/api";
@@ -34,55 +38,6 @@ const handleImageError = (e) => {
   e.currentTarget.src = FALLBACK_IMAGE;
 };
 
-const FEATURES = [
-  {
-    icon: Clock,
-    title: "Prediksi kepadatan",
-    desc: "Lihat perkiraan jumlah pengunjung di tiap lokasi, lalu pilih waktu yang lebih lengang.",
-  },
-  {
-    icon: MapPin,
-    title: "Rekomendasi rute",
-    desc: "Dapatkan urutan kunjungan terbaik sesuai durasi dan minat Anda.",
-  },
-  {
-    icon: Trees,
-    title: "Wisata berkelanjutan",
-    desc: "Arus pengunjung diatur merata agar setiap situs tetap terjaga.",
-  },
-];
-
-const STEPS = [
-  {
-    icon: QrCode,
-    title: "Check-in",
-    desc: "Daftarkan kunjungan Anda sebelum memasuki kawasan.",
-  },
-  {
-    icon: Sparkles,
-    title: "Terima rekomendasi",
-    desc: "AI menyusun rute dan waktu kunjungan yang sesuai untuk Anda.",
-  },
-  {
-    icon: Compass,
-    title: "Jelajahi kawasan",
-    desc: "Ikuti peta digital dan catat perjalanan Anda dengan mudah.",
-  },
-];
-
-const ABOUT_POINTS = [
-  {
-    icon: ShieldCheck,
-    title: "Dilindungi negara",
-    desc: "Berstatus resmi sebagai cagar budaya nasional.",
-  },
-  {
-    icon: Trees,
-    title: "Ekowisata",
-    desc: "Dikelola dengan prinsip ramah lingkungan.",
-  },
-];
-
 const Reveal = ({ children, delay = 0, x = 0, y = 24, className = "" }) => {
   const reduceMotion = useReducedMotion();
   return (
@@ -99,17 +54,19 @@ const Reveal = ({ children, delay = 0, x = 0, y = 24, className = "" }) => {
 };
 
 const DestinationSkeleton = () => (
-  <div className="animate-pulse overflow-hidden rounded-2xl border border-softgray bg-ivory">
-    <div className="aspect-[4/3] bg-softgray" />
+  <div className="animate-pulse overflow-hidden rounded-2xl border border-softgray bg-ivory dark:bg-gray-800 dark:border-gray-700 transition-colors duration-300">
+    <div className="aspect-[4/3] bg-softgray dark:bg-gray-700" />
     <div className="space-y-3 p-6">
-      <div className="h-5 w-2/3 rounded bg-softgray" />
-      <div className="h-4 w-full rounded bg-softgray" />
-      <div className="h-4 w-4/5 rounded bg-softgray" />
+      <div className="h-5 w-2/3 rounded bg-softgray dark:bg-gray-700" />
+      <div className="h-4 w-full rounded bg-softgray dark:bg-gray-700" />
+      <div className="h-4 w-4/5 rounded bg-softgray dark:bg-gray-700" />
     </div>
   </div>
 );
 
 const Home = () => {
+  const { language } = useAppSettings();
+
   const [destinations, setDestinations] = useState([]);
   const [siteContents, setSiteContents] = useState({});
   const [loading, setLoading] = useState(true);
@@ -135,7 +92,6 @@ const Home = () => {
         ]);
         setDestinations(destRes.data.slice(0, 3));
 
-        // Map konten berdasarkan section
         const contentsMap = {};
         contentRes.data.forEach((item) => {
           contentsMap[item.section] = item;
@@ -155,11 +111,11 @@ const Home = () => {
     show: { opacity: 1, y: 0, transition: { duration: 0.8, ease: "easeOut" } },
   };
 
-  const getContent = (section, field, fallback) =>
-    siteContents[section]?.[field] || fallback;
+  const getContent = (section, field, fallbackKey) =>
+    siteContents[section]?.[field] || t("home", fallbackKey, language);
 
   return (
-    <div className="overflow-x-hidden bg-ivory">
+    <div className="overflow-x-hidden bg-ivory dark:bg-gray-900 transition-colors duration-300">
       {/* 1. HERO */}
       <section
         ref={heroRef}
@@ -171,7 +127,7 @@ const Home = () => {
         >
           <img
             src={HERO_IMAGE}
-            alt="Kawasan alam Gua Liangkobori"
+            alt={t("home", "heroImageAlt", language)}
             className="h-full w-full object-cover"
             onError={handleImageError}
           />
@@ -194,29 +150,24 @@ const Home = () => {
               variants={heroItem}
               className="mb-8 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white backdrop-blur-md"
             >
-              <Landmark className="h-4 w-4 text-sand" /> Kawasan Cagar Budaya
-              Nasional
+              <Landmark className="h-4 w-4 text-sand" />{" "}
+              {t("home", "badge", language)}
             </motion.span>
+
             <motion.h1
               variants={heroItem}
               className="text-5xl font-bold leading-[1.05] tracking-tight text-white md:text-7xl"
             >
-              {getContent(
-                "hero",
-                "title",
-                "Menyusuri jejak prasejarah di Gua Liangkobori",
-              )}
+              {getContent("hero", "title", "heroTitle")}
             </motion.h1>
+
             <motion.p
               variants={heroItem}
               className="mt-6 max-w-xl text-lg leading-relaxed text-white/80 md:text-xl"
             >
-              {getContent(
-                "hero",
-                "content",
-                "Jelajahi gua dan lanskap alamnya dengan panduan kecerdasan buatan yang membantu Anda berkunjung dengan nyaman dan bertanggung jawab.",
-              )}
+              {getContent("hero", "content", "heroDesc")}
             </motion.p>
+
             <motion.div
               variants={heroItem}
               className="mt-10 flex flex-col gap-4 sm:flex-row"
@@ -225,14 +176,14 @@ const Home = () => {
                 to="/checkin"
                 className="group inline-flex items-center justify-center gap-2 rounded-xl bg-sand px-8 py-4 font-semibold text-forest-deep shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-xl focus:outline-none focus-visible:ring-4 focus-visible:ring-sand/50"
               >
-                Mulai check-in{" "}
+                {t("home", "startCheckin", language)}{" "}
                 <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
               </Link>
               <Link
                 to="/destinations"
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/40 bg-white/5 px-8 py-4 font-semibold text-white backdrop-blur-sm transition-colors duration-300 hover:bg-white/15 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/40"
               >
-                Lihat destinasi
+                {t("home", "viewDestinations", language)}
               </Link>
             </motion.div>
           </motion.div>
@@ -242,25 +193,23 @@ const Home = () => {
       {/* 2. CUACA */}
       <section className="relative z-20 -mt-24 px-4">
         <Reveal className="mx-auto max-w-7xl">
-          <div className="grid overflow-hidden rounded-3xl border border-softgray bg-white shadow-hover md:grid-cols-5">
-            <div className="border-softgray bg-forest-deep/[0.03] p-4 md:col-span-2 md:border-r md:p-6">
+          <div className="grid overflow-hidden rounded-3xl border border-softgray bg-white dark:bg-gray-800 dark:border-gray-700 shadow-hover md:grid-cols-5 transition-colors duration-300">
+            <div className="border-softgray dark:border-gray-700 bg-forest-deep/[0.03] dark:bg-gray-900/50 p-4 md:col-span-2 md:border-r md:p-6 transition-colors duration-300">
               <WeatherWidget variant="large" />
             </div>
             <div className="flex flex-col justify-center p-8 md:col-span-3 md:p-12">
-              <h2 className="text-3xl font-bold leading-tight text-forest-deep md:text-4xl">
-                Cek cuaca sebelum berangkat
+              <h2 className="text-3xl font-bold leading-tight text-forest-deep dark:text-gray-100 md:text-4xl transition-colors duration-300">
+                {t("home", "weatherTitle", language)}
               </h2>
-              <p className="mt-4 max-w-xl text-lg leading-relaxed text-text-secondary">
-                Kondisi cuaca memengaruhi keamanan dan kenyamanan perjalanan ke
-                kawasan gua. Pantau prakiraan terbaru agar Anda bisa menyiapkan
-                perlengkapan dengan tepat.
+              <p className="mt-4 max-w-xl text-lg leading-relaxed text-text-secondary dark:text-gray-400 transition-colors duration-300">
+                {t("home", "weatherDesc", language)}
               </p>
-              <div className="mt-6 flex items-center gap-3 text-forest">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-forest/10">
+              <div className="mt-6 flex items-center gap-3 text-forest dark:text-sand transition-colors duration-300">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-forest/10 dark:bg-sand/10">
                   <ShieldCheck className="h-5 w-5" />
                 </span>
                 <span className="font-medium">
-                  Perjalanan yang siap adalah perjalanan yang aman.
+                  {t("home", "weatherTip", language)}
                 </span>
               </div>
             </div>
@@ -273,74 +222,81 @@ const Home = () => {
         <RecommendationSection />
       </div>
 
-      {/* 4. TENTANG KAWASAN (DINAMIS) */}
+      {/* 4. TENTANG KAWASAN */}
       <section className="px-4 py-24 md:py-32">
         <div className="mx-auto grid max-w-7xl items-center gap-16 lg:grid-cols-2 lg:gap-24">
           <Reveal x={-40} y={0} className="relative">
-            <div className="group aspect-[4/5] overflow-hidden rounded-3xl bg-softgray shadow-hover">
+            <div className="group aspect-[4/5] overflow-hidden rounded-3xl bg-softgray dark:bg-gray-800 shadow-hover transition-colors duration-300">
               <img
                 src={ABOUT_IMAGE}
-                alt="Interior Gua Liangkobori"
+                alt={t("home", "aboutImageAlt", language)}
                 loading="lazy"
                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                 onError={handleImageError}
               />
             </div>
-            <div className="absolute -bottom-6 -right-6 -z-10 hidden h-2/3 w-2/3 rounded-3xl bg-sage/20 md:block" />
-            <div className="absolute bottom-6 left-6 right-6 flex items-center gap-3 rounded-2xl bg-white/95 p-4 shadow-soft backdrop-blur md:right-auto md:max-w-xs">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-forest/10">
-                <Landmark className="h-5 w-5 text-forest" />
+            <div className="absolute -bottom-6 -right-6 -z-10 hidden h-2/3 w-2/3 rounded-3xl bg-sage/20 dark:bg-sage/10 md:block transition-colors duration-300" />
+            <div className="absolute bottom-6 left-6 right-6 flex items-center gap-3 rounded-2xl bg-white/95 dark:bg-gray-800/95 p-4 shadow-soft backdrop-blur md:right-auto md:max-w-xs transition-colors duration-300">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-forest/10 dark:bg-forest/20">
+                <Landmark className="h-5 w-5 text-forest dark:text-sand" />
               </span>
-              <p className="text-sm font-medium text-forest-deep">
-                Situs prasejarah yang dilindungi sebagai cagar budaya nasional
+              <p className="text-sm font-medium text-forest-deep dark:text-gray-100 transition-colors duration-300">
+                {t("home", "protected", language)}
               </p>
             </div>
           </Reveal>
 
           <Reveal x={40} y={0}>
-            <h2 className="text-4xl font-bold leading-tight text-forest-deep md:text-5xl">
-              {getContent(
-                "about",
-                "title",
-                "Menjaga warisan, menyambut masa depan",
-              )}
+            <h2 className="text-4xl font-bold leading-tight text-forest-deep dark:text-gray-100 md:text-5xl transition-colors duration-300">
+              {getContent("about", "title", "aboutTitle")}
             </h2>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-text-secondary whitespace-pre-line">
-              {getContent(
-                "about",
-                "content",
-                "Gua Liangkobori menyimpan jejak peradaban prasejarah yang berusia ribuan tahun. Kami melestarikan nilai arkeologis dan ekologisnya lewat pengelolaan pariwisata yang cerdas dan berkelanjutan.",
-              )}
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-text-secondary dark:text-gray-400 whitespace-pre-line transition-colors duration-300">
+              {getContent("about", "content", "aboutDesc")}
             </p>
 
             <ul className="mt-10 space-y-6">
-              {ABOUT_POINTS.map(({ icon: Icon, title, desc }, i) => (
-                <Reveal key={title} delay={0.15 + i * 0.12} y={16}>
-                  <li className="group flex gap-4">
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-forest text-white transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
-                      <Icon className="h-6 w-6" />
-                    </span>
-                    <div>
-                      <h3 className="text-lg font-semibold text-forest-deep">
-                        {title}
-                      </h3>
-                      <p className="text-text-secondary">{desc}</p>
-                    </div>
-                  </li>
-                </Reveal>
-              ))}
+              <Reveal delay={0.15} y={16}>
+                <li className="group flex gap-4">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-forest text-white transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
+                    <ShieldCheck className="h-6 w-6" />
+                  </span>
+                  <div>
+                    <h3 className="text-lg font-semibold text-forest-deep dark:text-gray-100 transition-colors duration-300">
+                      {t("home", "protected", language)}
+                    </h3>
+                    <p className="text-text-secondary dark:text-gray-400 transition-colors duration-300">
+                      {t("home", "protectedDesc", language)}
+                    </p>
+                  </div>
+                </li>
+              </Reveal>
+              <Reveal delay={0.27} y={16}>
+                <li className="group flex gap-4">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-forest text-white transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
+                    <Trees className="h-6 w-6" />
+                  </span>
+                  <div>
+                    <h3 className="text-lg font-semibold text-forest-deep dark:text-gray-100 transition-colors duration-300">
+                      {t("home", "ecotourism", language)}
+                    </h3>
+                    <p className="text-text-secondary dark:text-gray-400 transition-colors duration-300">
+                      {t("home", "ecotourismDesc", language)}
+                    </p>
+                  </div>
+                </li>
+              </Reveal>
             </ul>
           </Reveal>
         </div>
       </section>
 
       {/* 5. DESTINASI UNGGULAN */}
-      <section className="bg-white px-4 py-24 md:py-32">
+      <section className="bg-white dark:bg-gray-800 px-4 py-24 md:py-32 transition-colors duration-300">
         <div className="mx-auto max-w-7xl">
           <SectionHeading
-            badge="Destinasi Unggulan"
-            title="Jelajahi keajaiban bawah tanah"
-            description="Temukan formasi batuan unik dan sejarah peradaban awal di setiap sudut kawasan."
+            badge={t("home", "featuredDest", language)}
+            title={t("home", "featuredTitle", language)}
+            description={t("home", "featuredDesc", language)}
           />
           <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
             {loading
@@ -350,54 +306,72 @@ const Home = () => {
                 ))}
           </div>
           {!loading && destinations.length === 0 && (
-            <p className="py-12 text-center text-text-secondary">
-              Destinasi belum dapat dimuat.
+            <p className="py-12 text-center text-text-secondary dark:text-gray-400 transition-colors duration-300">
+              {t("common", "noData", language)}
             </p>
           )}
           <Reveal className="mt-14 text-center">
             <Link
               to="/destinations"
-              className="group inline-flex items-center gap-2 rounded-xl border border-forest/30 px-6 py-3 font-semibold text-forest transition-colors duration-300 hover:bg-forest hover:text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-forest/30"
+              className="group inline-flex items-center gap-2 rounded-xl border border-forest/30 dark:border-sand/30 px-6 py-3 font-semibold text-forest dark:text-sand transition-colors duration-300 hover:bg-forest hover:text-white dark:hover:bg-sand dark:hover:text-forest-deep focus:outline-none focus-visible:ring-4 focus-visible:ring-forest/30"
             >
-              Lihat semua destinasi{" "}
+              {t("home", "viewAll", language)}{" "}
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </Link>
           </Reveal>
         </div>
       </section>
 
-      {/* 6. WISATA CERDAS (DINAMIS) */}
-      <section className="bg-softgray px-4 py-24 md:py-32">
+      {/* 6. WISATA CERDAS */}
+      <section className="bg-softgray dark:bg-gray-900 px-4 py-24 md:py-32 transition-colors duration-300">
         <div className="mx-auto max-w-7xl">
           <SectionHeading
-            badge="Wisata Cerdas"
-            title={getContent(
-              "smart_tourism",
-              "title",
-              "Rencanakan kunjungan dengan bantuan AI",
-            )}
-            description={getContent(
-              "smart_tourism",
-              "content",
-              "Sistem kami membaca data real-time agar pengalaman wisata terasa nyaman dan merata.",
-            )}
+            badge={t("home", "smartTourism", language)}
+            title={getContent("smart_tourism", "title", "smartTitle")}
+            description={getContent("smart_tourism", "content", "smartDesc")}
           />
           <div className="grid gap-6 md:grid-cols-3">
-            {FEATURES.map(({ icon: Icon, title, desc }, i) => (
-              <Reveal key={title} delay={i * 0.1}>
-                <div className="group h-full rounded-2xl border border-softgray bg-white p-8 shadow-soft transition-all duration-300 hover:-translate-y-1.5 hover:shadow-hover">
-                  <span className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-forest-deep text-sand transition-colors duration-300 group-hover:bg-forest">
-                    <Icon className="h-7 w-7" />
-                  </span>
-                  <h3 className="mb-3 text-xl font-semibold text-forest-deep">
-                    {title}
-                  </h3>
-                  <p className="leading-relaxed text-text-secondary">{desc}</p>
-                </div>
-              </Reveal>
-            ))}
+            <Reveal delay={0}>
+              <div className="group h-full rounded-2xl border border-softgray dark:border-gray-700 bg-white dark:bg-gray-800 p-8 shadow-soft transition-all duration-300 hover:-translate-y-1.5 hover:shadow-hover">
+                <span className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-forest-deep text-sand transition-colors duration-300 group-hover:bg-forest">
+                  <Clock className="h-7 w-7" />
+                </span>
+                <h3 className="mb-3 text-xl font-semibold text-forest-deep dark:text-gray-100 transition-colors duration-300">
+                  {t("home", "feature1Title", language)}
+                </h3>
+                <p className="leading-relaxed text-text-secondary dark:text-gray-400 transition-colors duration-300">
+                  {t("home", "feature1Desc", language)}
+                </p>
+              </div>
+            </Reveal>
+            <Reveal delay={0.1}>
+              <div className="group h-full rounded-2xl border border-softgray dark:border-gray-700 bg-white dark:bg-gray-800 p-8 shadow-soft transition-all duration-300 hover:-translate-y-1.5 hover:shadow-hover">
+                <span className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-forest-deep text-sand transition-colors duration-300 group-hover:bg-forest">
+                  <MapPin className="h-7 w-7" />
+                </span>
+                <h3 className="mb-3 text-xl font-semibold text-forest-deep dark:text-gray-100 transition-colors duration-300">
+                  {t("home", "feature2Title", language)}
+                </h3>
+                <p className="leading-relaxed text-text-secondary dark:text-gray-400 transition-colors duration-300">
+                  {t("home", "feature2Desc", language)}
+                </p>
+              </div>
+            </Reveal>
+            <Reveal delay={0.2}>
+              <div className="group h-full rounded-2xl border border-softgray dark:border-gray-700 bg-white dark:bg-gray-800 p-8 shadow-soft transition-all duration-300 hover:-translate-y-1.5 hover:shadow-hover">
+                <span className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-forest-deep text-sand transition-colors duration-300 group-hover:bg-forest">
+                  <Trees className="h-7 w-7" />
+                </span>
+                <h3 className="mb-3 text-xl font-semibold text-forest-deep dark:text-gray-100 transition-colors duration-300">
+                  {t("home", "feature3Title", language)}
+                </h3>
+                <p className="leading-relaxed text-text-secondary dark:text-gray-400 transition-colors duration-300">
+                  {t("home", "feature3Desc", language)}
+                </p>
+              </div>
+            </Reveal>
           </div>
-          {/* Steps tetap statis karena ini adalah alur penggunaan sistem */}
+
           <ol className="relative mt-20 grid gap-10 md:grid-cols-3">
             <motion.div
               aria-hidden="true"
@@ -406,29 +380,65 @@ const Home = () => {
               viewport={{ once: true }}
               transition={{ duration: 1, ease: "easeOut" }}
               style={{ originX: 0 }}
-              className="absolute left-[16%] right-[16%] top-6 hidden border-t-2 border-dashed border-forest/30 md:block"
+              className="absolute left-[16%] right-[16%] top-6 hidden border-t-2 border-dashed border-forest/30 dark:border-sand/30 md:block transition-colors duration-300"
             />
-            {STEPS.map(({ icon: Icon, title, desc }, i) => (
-              <motion.li
-                key={title}
-                initial={reduceMotion ? false : { opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: 0.2 + i * 0.2 }}
-                className="relative text-center"
-              >
-                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-sand font-bold text-forest-deep ring-8 ring-softgray">
-                  {i + 1}
-                </span>
-                <Icon className="mx-auto mt-5 h-6 w-6 text-forest" />
-                <h3 className="mt-3 text-lg font-semibold text-forest-deep">
-                  {title}
-                </h3>
-                <p className="mx-auto mt-2 max-w-xs text-text-secondary">
-                  {desc}
-                </p>
-              </motion.li>
-            ))}
+
+            <motion.li
+              initial={reduceMotion ? false : { opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+              className="relative text-center"
+            >
+              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-sand font-bold text-forest-deep ring-8 ring-softgray dark:ring-gray-800 transition-colors duration-300">
+                1
+              </span>
+              <QrCode className="mx-auto mt-5 h-6 w-6 text-forest dark:text-sand transition-colors duration-300" />
+              <h3 className="mt-3 text-lg font-semibold text-forest-deep dark:text-gray-100 transition-colors duration-300">
+                {t("home", "step1", language)}
+              </h3>
+              <p className="mx-auto mt-2 max-w-xs text-text-secondary dark:text-gray-400 transition-colors duration-300">
+                {t("home", "step1Desc", language)}
+              </p>
+            </motion.li>
+
+            <motion.li
+              initial={reduceMotion ? false : { opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.4 }}
+              className="relative text-center"
+            >
+              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-sand font-bold text-forest-deep ring-8 ring-softgray dark:ring-gray-800 transition-colors duration-300">
+                2
+              </span>
+              <Sparkles className="mx-auto mt-5 h-6 w-6 text-forest dark:text-sand transition-colors duration-300" />
+              <h3 className="mt-3 text-lg font-semibold text-forest-deep dark:text-gray-100 transition-colors duration-300">
+                {t("home", "step2", language)}
+              </h3>
+              <p className="mx-auto mt-2 max-w-xs text-text-secondary dark:text-gray-400 transition-colors duration-300">
+                {t("home", "step2Desc", language)}
+              </p>
+            </motion.li>
+
+            <motion.li
+              initial={reduceMotion ? false : { opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.6 }}
+              className="relative text-center"
+            >
+              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-sand font-bold text-forest-deep ring-8 ring-softgray dark:ring-gray-800 transition-colors duration-300">
+                3
+              </span>
+              <Compass className="mx-auto mt-5 h-6 w-6 text-forest dark:text-sand transition-colors duration-300" />
+              <h3 className="mt-3 text-lg font-semibold text-forest-deep dark:text-gray-100 transition-colors duration-300">
+                {t("home", "step3", language)}
+              </h3>
+              <p className="mx-auto mt-2 max-w-xs text-text-secondary dark:text-gray-400 transition-colors duration-300">
+                {t("home", "step3Desc", language)}
+              </p>
+            </motion.li>
           </ol>
         </div>
       </section>
@@ -446,17 +456,16 @@ const Home = () => {
         <div className="absolute inset-0 bg-forest-deep/85" />
         <Reveal className="relative mx-auto max-w-3xl">
           <h2 className="text-4xl font-bold leading-tight text-sand md:text-6xl">
-            Siap memulai petualangan?
+            {t("home", "ctaTitle", language)}
           </h2>
           <p className="mt-6 text-lg leading-relaxed text-white/80 md:text-xl">
-            Daftarkan kunjungan Anda untuk mengakses peta digital, rekomendasi
-            AI, dan pencatatan perjalanan yang mulus.
+            {t("home", "ctaDesc", language)}
           </p>
           <Link
             to="/checkin"
             className="group mt-10 inline-flex items-center justify-center gap-2 rounded-xl bg-sand px-10 py-4 text-lg font-semibold text-forest-deep shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-xl focus:outline-none focus-visible:ring-4 focus-visible:ring-sand/50"
           >
-            Mulai check-in sekarang{" "}
+            {t("home", "ctaButton", language)}{" "}
             <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
           </Link>
         </Reveal>
