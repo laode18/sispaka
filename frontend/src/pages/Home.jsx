@@ -16,6 +16,8 @@ import {
   Compass,
   Sparkles,
   Landmark,
+  Award as AwardIcon,
+  ExternalLink,
 } from "lucide-react";
 
 import { useAppSettings } from "../context/AppSettingsContext";
@@ -26,12 +28,15 @@ import { DestinationCard } from "../components/ui/DestinationCard";
 import { visitorAPI } from "../services/api";
 import WeatherWidget from "../components/WeatherWidget";
 import RecommendationSection from "../components/RecommendationSection";
+import { getFullImageUrl } from "../utils/helpers";
 
 const HERO_IMAGE =
   "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?q=80&w=2000&auto=format&fit=crop";
 const ABOUT_IMAGE =
   "https://images.unsplash.com/photo-1518182170546-0766bc6f9213?q=80&w=1000&auto=format&fit=crop";
 const FALLBACK_IMAGE = "https://picsum.photos/seed/sispata-heritage/1920/1080";
+const DEFAULT_ACHIEVEMENT_IMAGE =
+  "https://images.unsplash.com/photo-1567427017947-678e2cbec655?q=800&auto=format&fit=crop";
 
 const handleImageError = (e) => {
   e.currentTarget.onerror = null;
@@ -69,6 +74,7 @@ const Home = () => {
 
   const [destinations, setDestinations] = useState([]);
   const [siteContents, setSiteContents] = useState({});
+  const [achievements, setAchievements] = useState([]);
   const [loading, setLoading] = useState(true);
   const reduceMotion = useReducedMotion();
 
@@ -86,9 +92,10 @@ const Home = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [destRes, contentRes] = await Promise.all([
+        const [destRes, contentRes, achieveRes] = await Promise.all([
           visitorAPI.getDestinations(),
           visitorAPI.getSiteContents(),
+          visitorAPI.getGuidelines("achievement", null),
         ]);
         setDestinations(destRes.data.slice(0, 3));
 
@@ -97,6 +104,7 @@ const Home = () => {
           contentsMap[item.section] = item;
         });
         setSiteContents(contentsMap);
+        setAchievements(achieveRes.data || []);
       } catch (error) {
         console.error("Gagal memuat data home:", error);
       } finally {
@@ -127,7 +135,7 @@ const Home = () => {
         >
           <img
             src={HERO_IMAGE}
-            alt={t("home", "heroImageAlt", language)}
+            alt="Hero"
             className="h-full w-full object-cover"
             onError={handleImageError}
           />
@@ -153,21 +161,18 @@ const Home = () => {
               <Landmark className="h-4 w-4 text-sand" />{" "}
               {t("home", "badge", language)}
             </motion.span>
-
             <motion.h1
               variants={heroItem}
               className="text-5xl font-bold leading-[1.05] tracking-tight text-white md:text-7xl"
             >
               {getContent("hero", "title", "heroTitle")}
             </motion.h1>
-
             <motion.p
               variants={heroItem}
               className="mt-6 max-w-xl text-lg leading-relaxed text-white/80 md:text-xl"
             >
               {getContent("hero", "content", "heroDesc")}
             </motion.p>
-
             <motion.div
               variants={heroItem}
               className="mt-10 flex flex-col gap-4 sm:flex-row"
@@ -222,14 +227,93 @@ const Home = () => {
         <RecommendationSection />
       </div>
 
-      {/* 4. TENTANG KAWASAN */}
+      {/* 4. PRESTASI KAWASAN */}
+      {achievements.length > 0 && (
+        <section className="bg-forest-deep dark:bg-gray-900 px-4 py-24 md:py-32 transition-colors duration-300">
+          <div className="mx-auto max-w-7xl">
+            <div className="text-center mb-12">
+              <span className="inline-flex items-center gap-2 rounded-full border border-sand/30 bg-sand/10 px-4 py-1.5 text-sm font-medium text-sand mb-4">
+                <AwardIcon className="h-4 w-4" />{" "}
+                {t("home", "achievementBadge", language)}
+              </span>
+              <h2 className="font-heading text-4xl md:text-5xl font-bold text-white mb-4">
+                {t("home", "achievementTitle", language)}
+              </h2>
+              <p className="text-lg text-gray-300 max-w-2xl mx-auto">
+                {t("home", "achievementDesc", language)}
+              </p>
+            </div>
+
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {achievements.map((ach, idx) => (
+                <motion.div
+                  key={ach.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: idx * 0.1 }}
+                  className="group relative bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl overflow-hidden hover:bg-white/10 hover:border-sand/30 transition-all duration-300"
+                >
+                  <div className="relative h-48 overflow-hidden">
+                    <img
+                      src={
+                        ach.image_url
+                          ? getFullImageUrl(ach.image_url)
+                          : DEFAULT_ACHIEVEMENT_IMAGE
+                      }
+                      alt={ach.title}
+                      loading="lazy"
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                      onError={(e) => {
+                        e.currentTarget.src = DEFAULT_ACHIEVEMENT_IMAGE;
+                      }}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-forest-deep/90 via-forest-deep/30 to-transparent" />
+                    {ach.source_link && (
+                      <a
+                        href={ach.source_link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="absolute top-3 right-3 w-9 h-9 bg-white/90 backdrop-blur rounded-full flex items-center justify-center text-forest-deep hover:bg-sand hover:text-white transition-colors shadow-lg"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                      </a>
+                    )}
+                  </div>
+                  <div className="p-6">
+                    <h3 className="font-heading text-xl font-bold text-white mb-2 line-clamp-2">
+                      {ach.title}
+                    </h3>
+                    <p className="text-sm text-gray-300 leading-relaxed line-clamp-3 mb-4">
+                      {ach.description}
+                    </p>
+                    {ach.source_link && (
+                      <a
+                        href={ach.source_link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 text-sm font-semibold text-sand hover:text-white transition-colors"
+                      >
+                        {t("home", "viewSourceLink", language)}{" "}
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 5. TENTANG KAWASAN */}
       <section className="px-4 py-24 md:py-32">
         <div className="mx-auto grid max-w-7xl items-center gap-16 lg:grid-cols-2 lg:gap-24">
           <Reveal x={-40} y={0} className="relative">
             <div className="group aspect-[4/5] overflow-hidden rounded-3xl bg-softgray dark:bg-gray-800 shadow-hover transition-colors duration-300">
               <img
                 src={ABOUT_IMAGE}
-                alt={t("home", "aboutImageAlt", language)}
+                alt="About"
                 loading="lazy"
                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                 onError={handleImageError}
@@ -290,7 +374,7 @@ const Home = () => {
         </div>
       </section>
 
-      {/* 5. DESTINASI UNGGULAN */}
+      {/* 6. DESTINASI UNGGULAN */}
       <section className="bg-white dark:bg-gray-800 px-4 py-24 md:py-32 transition-colors duration-300">
         <div className="mx-auto max-w-7xl">
           <SectionHeading
@@ -322,7 +406,7 @@ const Home = () => {
         </div>
       </section>
 
-      {/* 6. WISATA CERDAS */}
+      {/* 7. WISATA CERDAS */}
       <section className="bg-softgray dark:bg-gray-900 px-4 py-24 md:py-32 transition-colors duration-300">
         <div className="mx-auto max-w-7xl">
           <SectionHeading
@@ -382,7 +466,6 @@ const Home = () => {
               style={{ originX: 0 }}
               className="absolute left-[16%] right-[16%] top-6 hidden border-t-2 border-dashed border-forest/30 dark:border-sand/30 md:block transition-colors duration-300"
             />
-
             <motion.li
               initial={reduceMotion ? false : { opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -401,7 +484,6 @@ const Home = () => {
                 {t("home", "step1Desc", language)}
               </p>
             </motion.li>
-
             <motion.li
               initial={reduceMotion ? false : { opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -420,7 +502,6 @@ const Home = () => {
                 {t("home", "step2Desc", language)}
               </p>
             </motion.li>
-
             <motion.li
               initial={reduceMotion ? false : { opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -443,7 +524,7 @@ const Home = () => {
         </div>
       </section>
 
-      {/* 7. CALL TO ACTION */}
+      {/* 8. CALL TO ACTION */}
       <section className="relative overflow-hidden px-4 py-28 text-center text-white md:py-36">
         <img
           src={HERO_IMAGE}

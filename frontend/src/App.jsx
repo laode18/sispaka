@@ -10,7 +10,10 @@ import "react-toastify/dist/ReactToastify.css";
 
 // 1. Context & Components
 import { AuthProvider } from "./context/AuthContext";
-import { AppSettingsProvider, useAppSettings } from "./context/AppSettingsContext";
+import {
+  AppSettingsProvider,
+  useAppSettings,
+} from "./context/AppSettingsContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import FloatingSettings from "./components/FloatingSettings";
 import { t } from "./locales/translations";
@@ -52,6 +55,7 @@ const AdminSettings = lazy(() => import("./pages/admin/AdminSettings"));
 const AdminFacilities = lazy(() => import("./pages/admin/AdminFacilities"));
 const AdminMap = lazy(() => import("./pages/admin/AdminMap"));
 const AdminContent = lazy(() => import("./pages/admin/AdminContent"));
+const AdminGuidelines = lazy(() => import("./pages/admin/AdminGuidelines")); // ✅ BARU: Panduan & Prestasi
 
 // ==========================================
 // LOADING FALLBACK COMPONENT (Dukungan Dark Mode & Locales)
@@ -70,6 +74,9 @@ const PageLoader = () => {
   );
 };
 
+// ==========================================
+// TOAST CONTAINER (Dukungan Dark Mode)
+// ==========================================
 const ThemedToastContainer = () => {
   const { theme } = useAppSettings();
   return (
@@ -240,14 +247,24 @@ function App() {
                   </Suspense>
                 }
               />
+
+              {/* ✅ BARU: Route untuk Panduan & Prestasi */}
+              <Route
+                path="guidelines"
+                element={
+                  <Suspense fallback={<PageLoader />}>
+                    <AdminGuidelines />
+                  </Suspense>
+                }
+              />
             </Route>
 
-            {/* Fallback */}
+            {/* Fallback untuk route yang tidak dikenali */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
 
+          {/* Global Components (Di luar Routes agar muncul di semua halaman) */}
           <FloatingSettings />
-
           <ThemedToastContainer />
         </Router>
       </AuthProvider>

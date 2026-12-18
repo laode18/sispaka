@@ -16,6 +16,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Mail,
+  Award,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useAppSettings } from "../../context/AppSettingsContext";
@@ -59,6 +60,11 @@ const AdminSidebar = ({ isCollapsed, onToggle, mobileOpen, onMobileClose }) => {
           path: "/admin/facilities",
           label: t("nav", "adminFacilities", language),
           icon: Wrench,
+        },
+        {
+          path: "/admin/guidelines",
+          label: t("adminGuidelines", "title", language),
+          icon: Award,
         },
       ],
     },
@@ -130,10 +136,11 @@ const AdminSidebar = ({ isCollapsed, onToggle, mobileOpen, onMobileClose }) => {
   ];
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-forest-deep text-white">
+    // ✅ PERBAIKAN: bg-forest-deep untuk light, bg-gray-900 untuk dark mode
+    <div className="flex flex-col h-full bg-forest-deep dark:bg-gray-900 text-white transition-colors duration-300">
       {/* Logo Area */}
       <div
-        className={`h-16 flex items-center ${isCollapsed ? "justify-center" : "justify-between"} px-4 border-b border-white/10 flex-shrink-0`}
+        className={`h-16 flex items-center ${isCollapsed ? "justify-center" : "justify-between"} px-4 border-b border-white/10 dark:border-gray-800 flex-shrink-0 transition-colors duration-300`}
       >
         {!isCollapsed && (
           <div className="flex items-center gap-2.5">
@@ -144,7 +151,7 @@ const AdminSidebar = ({ isCollapsed, onToggle, mobileOpen, onMobileClose }) => {
               <h1 className="font-heading text-base text-sand font-bold leading-none">
                 SISPATA
               </h1>
-              <p className="text-[9px] text-gray-400 tracking-wider mt-0.5">
+              <p className="text-[9px] text-gray-400 dark:text-gray-500 tracking-wider mt-0.5 transition-colors duration-300">
                 {t("nav", "adminSub", language)}
               </p>
             </div>
@@ -157,7 +164,7 @@ const AdminSidebar = ({ isCollapsed, onToggle, mobileOpen, onMobileClose }) => {
         )}
         <button
           onClick={onToggle}
-          className="hidden md:flex w-7 h-7 rounded-md hover:bg-white/10 items-center justify-center text-gray-400 hover:text-white transition-colors"
+          className="hidden md:flex w-7 h-7 rounded-md hover:bg-white/10 dark:hover:bg-gray-800 items-center justify-center text-gray-400 dark:text-gray-500 hover:text-white dark:hover:text-sand transition-colors duration-300"
           title={
             isCollapsed
               ? t("nav", "expandSidebar", language)
@@ -177,7 +184,7 @@ const AdminSidebar = ({ isCollapsed, onToggle, mobileOpen, onMobileClose }) => {
         {menuGroups.map((group, groupIdx) => (
           <div key={groupIdx}>
             {!isCollapsed && (
-              <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider px-3 mb-2">
+              <p className="text-[10px] font-semibold text-gray-500 dark:text-gray-500 uppercase tracking-wider px-3 mb-2 transition-colors duration-300">
                 {group.label}
               </p>
             )}
@@ -192,14 +199,17 @@ const AdminSidebar = ({ isCollapsed, onToggle, mobileOpen, onMobileClose }) => {
                       onClick={() => {
                         if (isCollapsed && onMobileClose) onMobileClose();
                       }}
-                      className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${
+                      // ✅ PERBAIKAN UTAMA: Active state menggunakan warna sand yang konsisten di light & dark
+                      className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-300 ${
                         active
-                          ? "bg-white text-forest-deep font-semibold shadow-soft"
-                          : "text-gray-300 hover:bg-white/5 hover:text-white"
+                          ? "bg-sand text-forest-deep font-semibold shadow-soft"
+                          : "text-gray-300 dark:text-gray-400 hover:bg-white/5 dark:hover:bg-gray-800 hover:text-white dark:hover:text-sand"
                       } ${isCollapsed ? "justify-center" : ""}`}
                       title={isCollapsed ? item.label : undefined}
                     >
-                      <Icon className="w-4 h-4 flex-shrink-0" />
+                      <Icon
+                        className={`w-4 h-4 flex-shrink-0 transition-colors duration-300 ${active ? "text-forest-deep" : ""}`}
+                      />
                       {!isCollapsed && (
                         <span className="truncate">{item.label}</span>
                       )}
@@ -214,23 +224,24 @@ const AdminSidebar = ({ isCollapsed, onToggle, mobileOpen, onMobileClose }) => {
 
       {/* User Profile */}
       <div
-        className={`p-3 border-t border-white/10 flex-shrink-0 ${isCollapsed ? "text-center" : ""}`}
+        className={`p-3 border-t border-white/10 dark:border-gray-800 flex-shrink-0 transition-colors duration-300 ${isCollapsed ? "text-center" : ""}`}
       >
         <div
           className={`flex items-center gap-3 ${isCollapsed ? "justify-center" : ""}`}
         >
-          <div className="w-9 h-9 rounded-full bg-sand/20 flex items-center justify-center text-sand font-semibold text-sm flex-shrink-0">
+          {/* ✅ PERBAIKAN: Avatar background disesuaikan untuk dark mode */}
+          <div className="w-9 h-9 rounded-full bg-sand/20 dark:bg-sand/10 flex items-center justify-center text-sand font-semibold text-sm flex-shrink-0 transition-colors duration-300">
             {user?.full_name ? user.full_name.charAt(0).toUpperCase() : "A"}
           </div>
           {!isCollapsed && (
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">
+              <p className="text-sm font-medium truncate text-white dark:text-gray-100 transition-colors duration-300">
                 {user?.full_name
                   ? user.full_name.charAt(0).toUpperCase() +
                     user.full_name.slice(1)
                   : "Administrator"}
               </p>
-              <p className="text-[11px] text-gray-400 truncate">
+              <p className="text-[11px] text-gray-400 dark:text-gray-500 truncate transition-colors duration-300">
                 {user?.email || "admin@sispata.id"}
               </p>
             </div>
@@ -249,11 +260,10 @@ const AdminSidebar = ({ isCollapsed, onToggle, mobileOpen, onMobileClose }) => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onMobileClose}
-            className="fixed inset-0 bg-forest-deep/50 backdrop-blur-sm z-40 md:hidden"
+            className="fixed inset-0 bg-forest-deep/50 dark:bg-black/60 backdrop-blur-sm z-40 md:hidden transition-colors duration-300"
           />
         )}
       </AnimatePresence>
-
       <AnimatePresence>
         {mobileOpen && (
           <motion.aside
@@ -267,7 +277,6 @@ const AdminSidebar = ({ isCollapsed, onToggle, mobileOpen, onMobileClose }) => {
           </motion.aside>
         )}
       </AnimatePresence>
-
       <aside
         className={`hidden md:flex flex-col h-screen sticky top-0 transition-all duration-300 ${isCollapsed ? "w-[72px]" : "w-[260px]"}`}
       >

@@ -9,6 +9,7 @@ import {
   FaArrowLeft,
   FaArrowRight,
 } from "react-icons/fa";
+import { Award, Shield } from "lucide-react";
 import { visitorAPI } from "../services/api";
 import { getFullImageUrl } from "../utils/helpers";
 import { useAppSettings } from "../context/AppSettingsContext";
@@ -43,7 +44,7 @@ const SentimentBadge = ({ category }) => {
   );
 };
 
-const Card = ({ title, icon, children, delay = 0, reduceMotion, language }) => (
+const Card = ({ title, icon, children, delay = 0, reduceMotion }) => (
   <motion.section
     initial={reduceMotion ? false : { opacity: 0, y: 24 }}
     whileInView={{ opacity: 1, y: 0 }}
@@ -52,8 +53,7 @@ const Card = ({ title, icon, children, delay = 0, reduceMotion, language }) => (
     className="rounded-2xl border border-softgray dark:border-gray-700 bg-white dark:bg-gray-800 p-6 shadow-soft transition-colors duration-300"
   >
     <h2 className="mb-4 flex items-center gap-2 font-heading text-xl font-bold text-forest-deep dark:text-gray-100 transition-colors duration-300">
-      {icon}
-      {title}
+      {icon} {title}
     </h2>
     {children}
   </motion.section>
@@ -106,6 +106,7 @@ const DestinationDetail = () => {
   const [reviews, setReviews] = useState([]);
   const [avgRating, setAvgRating] = useState(0);
   const [totalReviews, setTotalReviews] = useState(0);
+  const [guidelines, setGuidelines] = useState([]);
   const [loading, setLoading] = useState(true);
   const [visibleCount, setVisibleCount] = useState(REVIEWS_PER_PAGE);
 
@@ -127,6 +128,13 @@ const DestinationDetail = () => {
           setReviews(reviewRes.data.reviews || []);
         } catch (reviewError) {
           console.warn("Gagal memuat ulasan:", reviewError);
+        }
+
+        try {
+          const guideRes = await visitorAPI.getGuidelines(null, id);
+          if (!cancelled) setGuidelines(guideRes.data || []);
+        } catch (err) {
+          console.warn("Gagal memuat guidelines:", err);
         }
       } catch (error) {
         console.error("Gagal memuat data destinasi:", error);
@@ -209,7 +217,6 @@ const DestinationDetail = () => {
               <FaArrowLeft className="text-xs" />{" "}
               {t("destinationDetail", "allDestinations", language)}
             </Link>
-
             <motion.h1
               initial={reduceMotion ? false : { opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -220,7 +227,6 @@ const DestinationDetail = () => {
                 {destination.name}
               </span>
             </motion.h1>
-
             <motion.div
               initial={reduceMotion ? false : { opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
@@ -228,16 +234,16 @@ const DestinationDetail = () => {
               className="flex flex-wrap items-center gap-3 text-sm md:gap-5"
             >
               <span className="flex items-center gap-2 text-sand">
-                <FaMapMarkerAlt />
+                <FaMapMarkerAlt />{" "}
                 {destination.location ||
                   t("destinationDetail", "defaultLocation", language)}
               </span>
               <span className="flex items-center gap-2 text-sand">
-                <FaClock />~{destination.estimated_duration}{" "}
+                <FaClock /> ~{destination.estimated_duration}{" "}
                 {t("destinationDetail", "minutes", language)}
               </span>
               <span className="flex items-center gap-2 rounded-full border border-white/10 bg-white/20 px-3 py-1.5 backdrop-blur-sm">
-                <FaStar className="text-sand" />
+                <FaStar className="text-sand" />{" "}
                 <span className="font-bold">{ratingText}</span>
                 <span className="text-xs text-gray-200">
                   ({totalReviews}{" "}
@@ -255,7 +261,6 @@ const DestinationDetail = () => {
           <Card
             title={t("destinationDetail", "aboutDest", language)}
             reduceMotion={reduceMotion}
-            language={language}
           >
             <p className="whitespace-pre-line leading-relaxed text-text-secondary dark:text-gray-400 transition-colors duration-300">
               {destination.description ||
@@ -267,7 +272,6 @@ const DestinationDetail = () => {
             <Card
               title={t("destinationDetail", "historyValue", language)}
               reduceMotion={reduceMotion}
-              language={language}
             >
               <p className="whitespace-pre-line leading-relaxed text-text-secondary dark:text-gray-400 transition-colors duration-300">
                 {destination.history_info}
@@ -279,7 +283,6 @@ const DestinationDetail = () => {
             <Card
               title={t("destinationDetail", "availableFacilities", language)}
               reduceMotion={reduceMotion}
-              language={language}
             >
               <p className="leading-relaxed text-text-secondary dark:text-gray-400 transition-colors duration-300">
                 {destination.facilities}
@@ -287,11 +290,63 @@ const DestinationDetail = () => {
             </Card>
           )}
 
+          {/* ✅ SECTION: Prestasi & Aturan Destinasi */}
+          {guidelines.length > 0 && (
+            <Card
+              title={t("destinationDetail", "guidelinesTitle", language)}
+              reduceMotion={reduceMotion}
+            >
+              <div className="grid gap-4 md:grid-cols-2">
+                {guidelines.map((guide, idx) => {
+                  const isAchievement = guide.guideline_type === "achievement";
+                  return (
+                    <motion.div
+                      key={guide.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true }}
+                      transition={{ delay: idx * 0.1 }}
+                      className={`flex gap-4 p-4 rounded-xl border transition-colors duration-300 ${isAchievement ? "bg-sand/5 dark:bg-sand/10 border-sand/20 dark:border-sand/30" : "bg-forest/5 dark:bg-forest/10 border-forest/20 dark:border-forest/30"}`}
+                    >
+                      <div
+                        className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${isAchievement ? "bg-sand/20 text-sand" : "bg-forest/20 text-forest dark:text-sand"}`}
+                      >
+                        {isAchievement ? (
+                          <Award className="w-5 h-5" />
+                        ) : (
+                          <Shield className="w-5 h-5" />
+                        )}
+                      </div>
+                      <div>
+                        <h4 className="font-heading font-bold text-text-primary dark:text-gray-100 text-sm mb-1">
+                          {guide.title}
+                        </h4>
+                        <p className="text-xs text-text-secondary dark:text-gray-400 leading-relaxed">
+                          {guide.description}
+                        </p>
+                        {guide.source_link && (
+                          <a
+                            href={guide.source_link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 mt-2 text-xs font-semibold text-forest dark:text-sand hover:underline"
+                          >
+                            {t("destinationDetail", "viewSource", language)}{" "}
+                            <FaArrowRight className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </Card>
+          )}
+
           <Card
             title={`${t("destinationDetail", "visitorReviews", language)} (${totalReviews})`}
             icon={<FaStar className="text-sand" />}
             reduceMotion={reduceMotion}
-            language={language}
           >
             {totalReviews === 0 ? (
               <div className="rounded-xl border border-dashed border-softgray dark:border-gray-700 bg-ivory dark:bg-gray-800 py-8 text-center text-text-secondary dark:text-gray-400 transition-colors duration-300">
@@ -349,7 +404,6 @@ const DestinationDetail = () => {
                     ))}
                   </AnimatePresence>
                 </div>
-
                 {reviews.length > REVIEWS_PER_PAGE && (
                   <div className="mt-6 text-center">
                     {visibleCount < reviews.length ? (
@@ -389,7 +443,6 @@ const DestinationDetail = () => {
             <h3 className="mb-6 font-heading text-lg font-bold text-sand">
               {t("destinationDetail", "visitInfo", language)}
             </h3>
-
             <ul className="mb-6 space-y-4">
               <li className="flex items-center gap-3">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/10 text-sand">
@@ -421,18 +474,15 @@ const DestinationDetail = () => {
                 </div>
               </li>
             </ul>
-
             <div className="my-6 border-t border-white/20" />
-
             <p className="mb-6 text-sm leading-relaxed text-gray-300">
               {t("destinationDetail", "readyDesc", language)}
             </p>
-
             <Link
               to="/checkin"
               className="group flex w-full items-center justify-center gap-2 rounded-xl border border-sand/50 bg-sand px-4 py-3.5 text-sm font-bold text-forest-deep shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:bg-sand-light hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-sand focus-visible:ring-offset-2 focus-visible:ring-offset-forest-deep"
             >
-              {t("destinationDetail", "startVisit", language)}
+              {t("destinationDetail", "startVisit", language)}{" "}
               <FaArrowRight className="transition-transform group-hover:translate-x-1" />
             </Link>
           </div>
