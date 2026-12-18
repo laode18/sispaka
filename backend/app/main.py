@@ -27,7 +27,8 @@ from app.api.v1 import (
     content, 
     reports,
     websockets,
-    weather
+    weather,
+    site_guidelines
 )
 from app.api.v1 import settings as settings_router
 
@@ -58,7 +59,7 @@ if os.getenv("VERCEL") == "1":
         )
 
 # Buat direktori yang diperlukan
-for folder in ("", "destinations", "galleries", "qrcodes"):
+for folder in ("", "destinations", "galleries", "qrcodes", "guidelines"):
     (UPLOAD_DIR_ABSOLUTE / folder).mkdir(
         parents=True,
         exist_ok=True
@@ -131,6 +132,7 @@ app.include_router(reports.router, prefix="/api/v1/reports", tags=["Reports"])
 app.include_router(settings_router.router, prefix="/api/v1/settings", tags=["Settings"])
 app.include_router(websockets.router, tags=["WebSockets"])
 app.include_router(weather.router, prefix="/api/v1/weather", tags=["Weather"])
+app.include_router(site_guidelines.router, prefix="/api/v1/site-guidelines", tags=["Site Guidelines"])
 
 # ============================================
 # CUSTOM OPENAPI (untuk tombol Authorize di Swagger)

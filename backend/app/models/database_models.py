@@ -3,6 +3,7 @@ from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.core.database import Base
 
+
 class User(Base):
     __tablename__ = "users"
     id = Column(Integer, primary_key=True, index=True)
@@ -12,6 +13,7 @@ class User(Base):
     role = Column(Enum('admin', 'super_admin'), default='admin')
     full_name = Column(String(100), default="Administrator")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
 
 class Destination(Base):
     __tablename__ = "destinations"
@@ -26,10 +28,11 @@ class Destination(Base):
     status = Column(Enum('active', 'maintenance', 'closed'), default='active')
     image_url = Column(String(255))
     created_at = Column(DateTime(timezone=True), server_default=func.now())
-    
+
     galleries = relationship("DestinationGallery", back_populates="destination", cascade="all, delete-orphan")
     qr_codes = relationship("DestinationQRCode", back_populates="destination", cascade="all, delete-orphan")
     activities = relationship("VisitorActivity", back_populates="destination")
+
 
 class DestinationGallery(Base):
     __tablename__ = "destination_galleries"
@@ -39,6 +42,7 @@ class DestinationGallery(Base):
     caption = Column(String(100))
     is_featured = Column(Boolean, default=False)
     destination = relationship("Destination", back_populates="galleries")
+
 
 class DestinationQRCode(Base):
     __tablename__ = "destination_qr_codes"
@@ -50,6 +54,7 @@ class DestinationQRCode(Base):
     qr_image_path = Column(String(255), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     destination = relationship("Destination", back_populates="qr_codes")
+
 
 class VisitorSession(Base):
     __tablename__ = "visitor_sessions"
@@ -63,9 +68,10 @@ class VisitorSession(Base):
     end_time = Column(DateTime(timezone=True), nullable=True)
     total_duration_minutes = Column(Integer, default=0)
     status = Column(Enum('ongoing', 'completed'), default='ongoing')
-    
+
     activities = relationship("VisitorActivity", back_populates="session", cascade="all, delete-orphan")
     feedback = relationship("VisitorFeedback", back_populates="session", uselist=False)
+
 
 class VisitorActivity(Base):
     __tablename__ = "visitor_activities"
@@ -79,6 +85,7 @@ class VisitorActivity(Base):
     session = relationship("VisitorSession", back_populates="activities")
     destination = relationship("Destination", back_populates="activities")
 
+
 class VisitorFeedback(Base):
     __tablename__ = "visitor_feedback"
     id = Column(Integer, primary_key=True, index=True)
@@ -91,6 +98,7 @@ class VisitorFeedback(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     session = relationship("VisitorSession", back_populates="feedback")
     destination = relationship("Destination", backref="feedbacks")
+
 
 class ContactMessage(Base):
     __tablename__ = "contact_messages"
@@ -107,6 +115,7 @@ class ContactMessage(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
+
 class Facility(Base):
     __tablename__ = "facilities"
     id = Column(Integer, primary_key=True, index=True)
@@ -119,6 +128,7 @@ class Facility(Base):
     condition_notes = Column(Text)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
+
 class SiteContent(Base):
     __tablename__ = "site_contents"
     id = Column(Integer, primary_key=True, index=True)
@@ -126,6 +136,7 @@ class SiteContent(Base):
     title = Column(String(200), nullable=False)
     content = Column(Text, nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
 
 class DownloadLog(Base):
     __tablename__ = "download_logs"
@@ -137,6 +148,7 @@ class DownloadLog(Base):
     downloaded_at = Column(DateTime(timezone=True), server_default=func.now())
     user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
 
+
 class SystemSetting(Base):
     __tablename__ = "system_settings"
     id = Column(Integer, primary_key=True, index=True)
@@ -147,6 +159,7 @@ class SystemSetting(Base):
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
     updated_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
 
+
 class PasswordReset(Base):
     __tablename__ = "password_resets"
     id = Column(Integer, primary_key=True, index=True)
@@ -155,3 +168,17 @@ class PasswordReset(Base):
     expires_at = Column(DateTime(timezone=True), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     user = relationship("User", backref="password_resets")
+
+class SiteGuideline(Base):
+    __tablename__ = "site_guidelines"
+    id = Column(Integer, primary_key=True, index=True)
+    destination_id = Column(Integer, ForeignKey("destinations.id", ondelete="CASCADE"), nullable=True)
+    guideline_type = Column(Enum('achievement', 'rule', name='guideline_type_enum'), nullable=False)
+    title = Column(String(255), nullable=False)
+    description = Column(Text, nullable=False)
+    icon = Column(String(50), default="Award")
+    image_url = Column(String(255), nullable=True)
+    source_link = Column(String(500), nullable=True)
+    order_index = Column(Integer, default=0)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
