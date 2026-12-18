@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Generation Time: Dec 06, 2026 at 05:29 AM
+-- Generation Time: Dec 18, 2026 at 06:04 PM
 -- Server version: 8.0.30
 -- PHP Version: 8.1.10
 
@@ -100,11 +100,9 @@ CREATE TABLE `destinations` (
 --
 
 INSERT INTO `destinations` (`id`, `name`, `description`, `history_info`, `latitude`, `longitude`, `facilities`, `estimated_duration`, `status`, `image_url`, `created_at`) VALUES
-(1, 'Gua Liangkobori Utama', 'Gua utama dengan lukisan cadas prasejarah.', 'Berusia ribuan tahun, menjadi ikon cagar budaya.', -4.76120000, 122.45670000, 'Jalur setapak, Penerangan', 45, 'active', 'https://picsum.photos/seed/liangkobori/800/600', '2026-11-16 13:42:46'),
-(2, 'Gua Metanduno', 'Gua dengan formasi stalaktit dan stalagmit unik.', 'Memiliki nilai arkeologis dan geologis tinggi.', -4.76230000, 122.45780000, 'Pagar pengaman, Tanda peringatan', 30, 'active', 'https://picsum.photos/seed/metanduno/800/600', '2026-11-16 13:42:46'),
-(3, 'Gua Kalabbirang', 'Gua dengan panorama alam memukau.', 'Sering digunakan untuk penelitian geologi.', -4.76340000, 122.45890000, 'Area istirahat', 40, 'active', 'https://picsum.photos/seed/kalabbirang/800/600', '2026-11-16 13:42:46'),
-(4, 'Test', 'Test', NULL, -4.76245000, 122.45322700, 'toilet, data1', 10, 'active', '/uploads/destinations/55821c67d76246299148b89f59139b01.webp', '2026-11-16 18:38:05'),
-(5, 'Test Gua', 'Test aja', NULL, -4.76012600, 122.45575900, NULL, 30, 'closed', '/uploads/destinations/1f28275601e347e4889012d500f4ebc2.webp', '2026-11-18 15:00:43');
+(1, 'Gua Liangkobori Utama', 'Gua utama dengan lukisan cadas prasejarah.', 'Berusia ribuan tahun, menjadi ikon cagar budaya.', -4.76120000, 122.45670000, 'Jalur setapak, Penerangan', 45, 'active', '/uploads/destinations/19740882c97048eeb3b197ce78767c3d.jpg', '2026-11-16 13:42:46'),
+(2, 'Gua Metanduno', 'Gua dengan formasi stalaktit dan stalagmit unik.', 'Memiliki nilai arkeologis dan geologis tinggi.', -4.76230000, 122.45780000, 'Pagar pengaman, Tanda peringatan', 30, 'active', '/uploads/destinations/fa9ed285dce847e2bc3e59e29829b697.jpg', '2026-11-16 13:42:46'),
+(3, 'Gua Kaghati', 'Gua dengan panorama alam memukau.', 'Sering digunakan untuk penelitian geologi.', -4.76340000, 122.45890000, 'Area istirahat', 40, 'active', '/uploads/destinations/d5e40133654e49a5b1b8fc37c6c33031.jpg', '2026-11-16 13:42:46');
 
 -- --------------------------------------------------------
 
@@ -262,6 +260,39 @@ INSERT INTO `site_contents` (`id`, `section`, `title`, `content`, `updated_at`) 
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `site_guidelines`
+--
+
+CREATE TABLE `site_guidelines` (
+  `id` int NOT NULL,
+  `destination_id` int DEFAULT NULL,
+  `guideline_type` enum('achievement','rule') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `image_url` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `source_link` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `icon` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT 'Award',
+  `order_index` int DEFAULT '0',
+  `is_active` tinyint(1) DEFAULT '1',
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `site_guidelines`
+--
+
+INSERT INTO `site_guidelines` (`id`, `destination_id`, `guideline_type`, `title`, `description`, `image_url`, `source_link`, `icon`, `order_index`, `is_active`, `created_at`) VALUES
+(1, NULL, 'achievement', 'Rekor MURI Lukisan Cadas', 'Gua Liangkobori memiliki koleksi lukisan cadas prasejarah tertua dan terlengkap di Indonesia yang telah diakui oleh MURI pada tahun 2015.', '/uploads/guidelines/bc9615b3358a4aea8fc7088e6eb6ef50.jpg', 'https://muri.org/rekor/lukisan-cadas-tertua-indonesia', 'Award', 1, 1, '2026-12-13 10:49:57'),
+(2, NULL, 'achievement', 'Guinness World Records Nominee', 'Kawasan Liangkobori masuk dalam nominasi Guinness World Records sebagai situs prasejarah dengan kerapatan artefak tertinggi per meter persegi.', '/uploads/guidelines/a4c4366136eb47c7ad1698f34dd0abe4.jpg', 'https://www.guinnessworldrecords.com/world-records/liangkobori', 'Globe', 2, 1, '2026-12-13 10:49:57'),
+(3, NULL, 'achievement', 'Warisan Budaya ASEAN', 'Diakui sebagai Warisan Budaya ASEAN pada tahun 2022 atas upaya pelestarian luar biasa dan nilai arkeologis yang universal.', '/uploads/guidelines/bb97c9fb966a41d0849f777291f7e18b.jpg', 'https://aseanculture.org/heritage/liangkobori', 'Award', 3, 1, '2026-12-13 10:49:57'),
+(4, NULL, 'rule', 'Dilarang Menyentuh Lukisan Cadas', 'Demi kelestarian warisan budaya, pengunjung dilarang keras menyentuh, menggores, atau merusak lukisan cadas di dalam gua. Minyak dari kulit tangan dapat merusak pigmen purba.', NULL, NULL, 'AlertTriangle', 1, 1, '2026-12-18 01:08:01'),
+(5, NULL, 'rule', 'Dilarang Menggunakan Flash Kamera', 'Penggunaan lampu flash kamera atau sumber cahaya buatan yang kuat dilarang karena dapat memicu pertumbuhan mikroorganisme dan merusak lukisan purba.', NULL, NULL, 'AlertTriangle', 2, 1, '2026-12-18 01:08:01'),
+(6, NULL, 'rule', 'Wajib Dipandu Pemandu Lokal', 'Untuk keamanan, edukasi, dan pelestarian, setiap pengunjung wajib didampingi oleh pemandu wisata lokal bersertifikat selama berada di dalam kawasan gua.', NULL, NULL, 'Shield', 3, 1, '2026-12-18 01:08:01'),
+(7, NULL, 'rule', 'Jaga Kebersihan Kawasan', 'Dilarang membuang sampah sembarangan, membawa makanan/minuman ke dalam area gua, dan membuat kegaduhan yang dapat mengganggu ekosistem kelelawar.', NULL, NULL, 'CheckCircle', 4, 1, '2026-12-18 01:08:01');
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `system_settings`
 --
 
@@ -288,12 +319,12 @@ INSERT INTO `system_settings` (`id`, `category`, `setting_key`, `setting_value`,
 (6, 'system', 'language', 'id', 'Bahasa aplikasi (id/en)', '2026-11-18 17:56:39', 1),
 (7, 'system', 'maintenance_mode', 'false', 'Mode maintenance (true/false)', '2026-11-18 17:56:39', 1),
 (8, 'ai', 'model_type', 'Random Forest Regressor', 'Tipe model ML yang digunakan', '2026-11-18 17:53:30', 1),
-(9, 'ai', 'model_version', 'v2.5', 'Versi model saat ini', '2026-11-21 23:21:55', 1),
+(9, 'ai', 'model_version', 'v2.6', 'Versi model saat ini', '2026-12-06 06:09:39', 1),
 (10, 'ai', 'accuracy_threshold', '88', 'Threshold akurasi minimum (%)', '2026-11-18 17:53:30', 1),
 (11, 'ai', 'confidence_level', '95', 'Level kepercayaan prediksi (%)', '2026-11-18 17:53:30', 1),
 (12, 'ai', 'retrain_interval', '30', 'Interval retrain otomatis (hari)', '2026-11-18 17:53:30', 1),
 (13, 'ai', 'auto_retrain', 'true', 'Aktifkan retrain otomatis (true/false)', '2026-11-18 17:53:30', 1),
-(14, 'ai', 'last_trained', '2026-11-22 06:21:55', 'Timestamp terakhir model dilatih', '2026-11-21 23:21:55', 1),
+(14, 'ai', 'last_trained', '2026-12-06 13:09:39', 'Timestamp terakhir model dilatih', '2026-12-06 06:09:39', 1),
 (15, 'ai', 'data_points', '102', 'Jumlah data points yang digunakan untuk training', '2026-11-21 23:21:55', 1);
 
 -- --------------------------------------------------------
@@ -671,6 +702,13 @@ ALTER TABLE `site_contents`
   ADD PRIMARY KEY (`id`);
 
 --
+-- Indexes for table `site_guidelines`
+--
+ALTER TABLE `site_guidelines`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `fk_guideline_destination` (`destination_id`);
+
+--
 -- Indexes for table `system_settings`
 --
 ALTER TABLE `system_settings`
@@ -779,6 +817,12 @@ ALTER TABLE `site_contents`
   MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
+-- AUTO_INCREMENT for table `site_guidelines`
+--
+ALTER TABLE `site_guidelines`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+
+--
 -- AUTO_INCREMENT for table `system_settings`
 --
 ALTER TABLE `system_settings`
@@ -841,6 +885,12 @@ ALTER TABLE `download_logs`
 --
 ALTER TABLE `password_resets`
   ADD CONSTRAINT `password_resets_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `site_guidelines`
+--
+ALTER TABLE `site_guidelines`
+  ADD CONSTRAINT `fk_guideline_destination` FOREIGN KEY (`destination_id`) REFERENCES `destinations` (`id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `system_settings`
