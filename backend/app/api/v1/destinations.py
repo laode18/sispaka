@@ -8,7 +8,7 @@ from app.core.database import get_db
 from app.core.security import get_current_user
 from app.models.database_models import Destination, DestinationGallery, DestinationQRCode, VisitorActivity, VisitorFeedback, VisitorSession, User
 from app.schemas.destination_schemas import DestinationResponse
-from app.utils.file_handler import save_upload_file
+from app.utils.file_handler import save_upload_file, delete_upload_file
 
 router = APIRouter()
 
@@ -280,6 +280,10 @@ def delete_destination(
     if not dest:
         raise HTTPException(status_code=404, detail="Destinasi tidak ditemukan")
     
+    # Hapus file gambar utama dari storage (lokal atau R2), jika ada.
+    if dest.image_url:
+        delete_upload_file(dest.image_url)
+
     # Hapus permanen dari database
     db.delete(dest)
     db.commit()
@@ -326,7 +330,8 @@ async def add_destination_gallery(
     if not dest:
         raise HTTPException(status_code=404, detail="Destination not found")
     
-    # Simpan file gambar ke folder uploads/galleries
+    # Simpan gambar ke Cloudflare R2 jika sudah dikonfigurasi,
+    # atau ke penyimpanan lokal saat development.
     image_url = save_upload_file(image, "galleries")
     
     new_gallery = DestinationGallery(
@@ -360,19 +365,9 @@ def delete_destination_gallery(
     if not gallery:
         raise HTTPException(status_code=404, detail="Gallery image not found")
     
-    # ✅ PERBAIKAN 3: Hapus file fisik gambar jika ada
+    # Hapus file dari storage lokal atau Cloudflare R2.
     if gallery.image_url:
-        try:
-            # Hapus leading slash untuk membuat path relatif (misal: "uploads/galleries/filename.jpg")
-            relative_path = gallery.image_url.lstrip('/')
-            # Gabungkan dengan direktori kerja saat ini untuk mendapatkan path absolut
-            file_path = os.path.join(os.getcwd(), relative_path)
-            
-            if os.path.exists(file_path):
-                os.remove(file_path)
-        except Exception as e:
-            # Log error tapi tetap lanjut hapus dari database agar proses tidak macet
-            print(f"Warning: Gagal menghapus file fisik {gallery.image_url}: {e}")
+        delete_upload_file(gallery.image_url)
     
     db.delete(gallery)
     db.commit()
