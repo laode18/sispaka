@@ -95,7 +95,7 @@ const Modal = ({
             >
               {cancelText}
             </button>
-            {onConfirm && (
+            {(onConfirm || formId) && (
               <button
                 type={formId ? "submit" : "button"}
                 form={formId}
