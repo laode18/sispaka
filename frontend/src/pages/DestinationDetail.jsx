@@ -107,6 +107,7 @@ const DestinationDetail = () => {
   const [avgRating, setAvgRating] = useState(0);
   const [totalReviews, setTotalReviews] = useState(0);
   const [guidelines, setGuidelines] = useState([]);
+  const [galleries, setGalleries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [visibleCount, setVisibleCount] = useState(REVIEWS_PER_PAGE);
 
@@ -135,6 +136,13 @@ const DestinationDetail = () => {
           if (!cancelled) setGuidelines(guideRes.data || []);
         } catch (err) {
           console.warn("Gagal memuat guidelines:", err);
+        }
+
+        try {
+          const galleryRes = await visitorAPI.getDestinationGalleries(id);
+          if (!cancelled) setGalleries(galleryRes.data || []);
+        } catch (err) {
+          console.warn("Gagal memuat galeri:", err);
         }
       } catch (error) {
         console.error("Gagal memuat data destinasi:", error);
@@ -290,7 +298,6 @@ const DestinationDetail = () => {
             </Card>
           )}
 
-          {/* ✅ SECTION: Prestasi & Aturan Destinasi */}
           {guidelines.length > 0 && (
             <Card
               title={t("destinationDetail", "guidelinesTitle", language)}
@@ -339,6 +346,33 @@ const DestinationDetail = () => {
                     </motion.div>
                   );
                 })}
+              </div>
+            </Card>
+          )}
+
+          {/* SECTION BARU: Galeri Destinasi */}
+          {galleries.length > 0 && (
+            <Card
+              title={t("destinationDetail", "galleryTitle", language)}
+              reduceMotion={reduceMotion}
+            >
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                {galleries.map((img, idx) => (
+                  <motion.div
+                    key={img.id || idx}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    whileInView={{ opacity: 1, scale: 1 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: idx * 0.05 }}
+                    className="aspect-square rounded-xl overflow-hidden border border-admin-border dark:border-gray-700 group cursor-pointer"
+                  >
+                    <img
+                      src={getFullImageUrl(img.image_url)}
+                      alt={img.caption || `Gallery ${idx + 1}`}
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    />
+                  </motion.div>
+                ))}
               </div>
             </Card>
           )}

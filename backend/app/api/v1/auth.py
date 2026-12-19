@@ -1,10 +1,7 @@
-import token
-
 import bcrypt
 import secrets
 from typing import Optional
 from datetime import datetime, timedelta
-
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from sqlalchemy.orm import Session
 from jose import jwt

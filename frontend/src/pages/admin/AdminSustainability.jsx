@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 import {
   RadarChart,
   PolarGrid,
@@ -20,7 +21,6 @@ import {
   Leaf,
   AlertTriangle,
   Shield,
-  TrendingDown,
   Gauge,
   MapPin,
   Eye,
@@ -38,9 +38,8 @@ import { adminAPI } from "../../services/api";
 import { useAppSettings } from "../../context/AppSettingsContext";
 import { t } from "../../locales/translations";
 
-const PIE_COLORS = ["#183D32", "#78917A", "#B99A6B", "#A5AE91", "#5282A8"];
-
 const AdminSustainability = () => {
+  const navigate = useNavigate();
   const { language } = useAppSettings();
   const [period, setPeriod] = useState(30);
   const [sustainabilityData, setSustainabilityData] = useState([]);
@@ -52,8 +51,8 @@ const AdminSustainability = () => {
   const periodLabels = {
     7: t("adminAnalytics", "period7d", language),
     30: t("adminAnalytics", "period30d", language),
-    90: t("adminAnalytics", "period3m", language),
-    365: t("adminAnalytics", "period1y", language),
+    90: t("adminRecommendations", "months3", language),
+    365: t("adminRecommendations", "year1", language),
   };
 
   const pressureConfig = useMemo(
@@ -81,27 +80,6 @@ const AdminSustainability = () => {
         color:
           "bg-status-danger/15 dark:bg-status-danger/20 text-status-danger border-status-danger/30 dark:border-status-danger/40",
         barColor: "#991B1B",
-      },
-    }),
-    [language],
-  );
-
-  const priorityConfig = useMemo(
-    () => ({
-      high: {
-        label: t("adminRecommendations", "prioHighOpt", language),
-        color:
-          "bg-status-danger/10 dark:bg-status-danger/20 text-status-danger border-status-danger/20 dark:border-status-danger/30",
-      },
-      medium: {
-        label: t("adminRecommendations", "prioMedOpt", language),
-        color:
-          "bg-status-warning/10 dark:bg-status-warning/20 text-status-warning border-status-warning/20 dark:border-status-warning/30",
-      },
-      low: {
-        label: t("adminRecommendations", "prioLow", language),
-        color:
-          "bg-status-info/10 dark:bg-status-info/20 text-status-info border-status-info/20 dark:border-status-info/30",
       },
     }),
     [language],
@@ -177,65 +155,8 @@ const AdminSustainability = () => {
     return { scores, metrics };
   };
 
-  const generateRecommendations = (data) => {
-    if (!data || data.length === 0) return [];
-    const recs = [];
-
-    const unmeasurable = data.filter(
-      (d) => d.capacity_source && d.capacity_source.includes("Belum ada data"),
-    );
-    if (unmeasurable.length > 0) {
-      recs.push({
-        id: "rec-system-1",
-        title: t("adminRecommendations", "catData", language),
-        desc: `${unmeasurable.length} destinasi belum memiliki data historis yang cukup untuk menghitung kapasitas P95.`,
-        priority: "high",
-        expected_impact: t("adminSustainability", "auditDisclaimer", language),
-      });
-    }
-
-    const measurable = data.filter((d) => d.system_capacity !== null);
-    measurable.forEach((dest) => {
-      const shortName = dest.name.replace("Gua ", "");
-      if (
-        dest.pressure_level === "very_high" ||
-        dest.pressure_level === "high"
-      ) {
-        recs.push({
-          id: `rec-${dest.id}-1`,
-          title: `${t("adminSustainability", "pHigh", language)}: ${shortName}`,
-          desc: `Rata-rata harian mencapai ${dest.utilization}% dari kapasitas sistem (P95: ${dest.system_capacity} org/hari).`,
-          priority: "high",
-          expected_impact: t(
-            "adminSustainability",
-            "warningBodySuffix",
-            language,
-          ),
-        });
-      }
-      if (dest.utilization < 30) {
-        recs.push({
-          id: `rec-${dest.id}-2`,
-          title: `${t("adminRecommendations", "catUnder", language)}: ${shortName}`,
-          desc: `Utilisasi hanya ${dest.utilization}% dari kapasitas sistem (${dest.system_capacity} org/hari).`,
-          priority: "medium",
-          expected_impact: `Meningkatkan utilisasi ${shortName} menjadi di atas 50%.`,
-        });
-      }
-    });
-
-    const priorityOrder = { high: 1, medium: 2, low: 3 };
-    return recs
-      .sort((a, b) => priorityOrder[a.priority] - priorityOrder[b.priority])
-      .slice(0, 5);
-  };
-
   const { scores: radarScores, metrics: radarMetrics } = useMemo(
     () => generateRadarData(sustainabilityData),
-    [sustainabilityData, language],
-  );
-  const dynamicRecommendations = useMemo(
-    () => generateRecommendations(sustainabilityData),
     [sustainabilityData, language],
   );
 
@@ -258,12 +179,57 @@ const AdminSustainability = () => {
     [sustainabilityData],
   );
 
-  const handleGenerateReport = () => {
+  const handleGenerateReport = async () => {
     setIsGenerating(true);
-    setTimeout(() => {
-      setIsGenerating(false);
+    try {
+      const { exportToExcel } = await import("../../utils/exportUtils");
+      const today = new Date().toISOString().split("T")[0];
+      const filename = `Laporan_Keberlanjutan_${today}`;
+
+      const sections = [
+        {
+          name: "Indeks Keberlanjutan",
+          rows: sustainabilityData.map((d) => ({
+            "Nama Destinasi": d.name,
+            "Kode Situs": d.site_code,
+            "Skor Keberlanjutan":
+              d.sustainability_score !== null
+                ? `${d.sustainability_score}/100`
+                : "N/A",
+            "Tingkat Tekanan": d.pressure_level,
+            "Kapasitas P95": d.system_capacity || "N/A",
+            Utilisasi: `${d.utilization}%`,
+            "Status Pemulihan": d.recovery_status,
+          })),
+        },
+      ];
+
+      const options = {
+        title: "Laporan Keberlanjutan Kawasan",
+        sections,
+        meta: [
+          ["Periode", periodLabels[period]],
+          ["Total Destinasi", sustainabilityData.length],
+          ["Skor Rata-rata", overallScore],
+        ],
+      };
+
+      const fileSize = await exportToExcel(null, filename, options);
+
+      await adminAPI.logDownload({
+        report_type: "sustainability",
+        report_name: filename,
+        format: "Excel",
+        file_size: fileSize,
+      });
+
       toast.success(t("adminSustainability", "reportSuccess", language));
-    }, 2000);
+    } catch (error) {
+      console.error("Gagal mengekspor laporan:", error);
+      toast.error(t("adminReports", "exportFail", language));
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const getScoreColor = (score) =>
@@ -274,6 +240,7 @@ const AdminSustainability = () => {
         : score >= 60
           ? "text-status-warning"
           : "text-status-danger";
+
   const getScoreBg = (score) =>
     score === null
       ? "bg-admin-border dark:bg-gray-700"
@@ -503,7 +470,6 @@ const AdminSustainability = () => {
 
       {/* Charts Row */}
       <div className="grid lg:grid-cols-2 gap-6 mb-6">
-        {/* Radar Chart */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -541,8 +507,16 @@ const AdminSustainability = () => {
                   key={dest.safeKey}
                   name={dest.fullName}
                   dataKey={dest.safeKey}
-                  stroke={PIE_COLORS[idx % PIE_COLORS.length]}
-                  fill={PIE_COLORS[idx % PIE_COLORS.length]}
+                  stroke={
+                    ["#183D32", "#78917A", "#B99A6B", "#A5AE91", "#5282A8"][
+                      idx % 5
+                    ]
+                  }
+                  fill={
+                    ["#183D32", "#78917A", "#B99A6B", "#A5AE91", "#5282A8"][
+                      idx % 5
+                    ]
+                  }
                   fillOpacity={0.2}
                   strokeWidth={2}
                 />
@@ -560,7 +534,6 @@ const AdminSustainability = () => {
           </ResponsiveContainer>
         </motion.div>
 
-        {/* Pressure vs Capacity Chart */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -768,7 +741,6 @@ const AdminSustainability = () => {
                   <p className="text-[10px] text-text-secondary dark:text-gray-400 italic mb-2 transition-colors duration-300">
                     {dest.capacity_source}
                   </p>
-
                   {dest.system_capacity && (
                     <>
                       <div className="flex items-center justify-between text-xs mb-1.5">
@@ -802,100 +774,20 @@ const AdminSustainability = () => {
                   </div>
                   <button
                     onClick={() => {
-                      setSelectedDest(dest);
-                      setIsDetailModalOpen(true);
+                      navigate(
+                        `/admin/destinations?edit=${selectedDest ? selectedDest.id : dest.id}`,
+                      );
+                      setIsDetailModalOpen(false);
                     }}
                     className="inline-flex items-center gap-1 text-xs font-semibold text-forest dark:text-sand hover:text-forest-deep dark:hover:text-sand-light transition-colors duration-300"
                   >
                     <Eye className="w-3.5 h-3.5" />{" "}
-                    {t("adminSustainability", "detailBtn", language)}
+                    {t("adminSustainability", "proposeFollowUp", language)}
                   </button>
                 </div>
               </motion.div>
             );
           })}
-        </div>
-      </motion.div>
-
-      {/* Sustainability Recommendations */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.8 }}
-        className="bg-white dark:bg-gray-800 rounded-xl border border-admin-border dark:border-gray-700 p-6 transition-colors duration-300"
-      >
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h3 className="font-heading font-semibold text-text-primary dark:text-gray-100 text-base flex items-center gap-2 transition-colors duration-300">
-              <Target className="w-4 h-4 text-forest dark:text-sand" />{" "}
-              {t("adminSustainability", "recTitle", language)}
-            </h3>
-            <p className="text-xs text-text-secondary dark:text-gray-400 mt-0.5 transition-colors duration-300">
-              {t("adminSustainability", "recSub", language)}
-            </p>
-          </div>
-          <span className="text-[10px] font-semibold text-status-success bg-status-success/10 dark:bg-status-success/20 px-2 py-1 rounded-md transition-colors duration-300">
-            {t("adminSustainability", "aiGenerated", language)}
-          </span>
-        </div>
-
-        <div className="space-y-3">
-          {dynamicRecommendations.length === 0 ? (
-            <div className="text-center py-8 text-sm text-text-secondary dark:text-gray-400 transition-colors duration-300">
-              {t("adminSustainability", "noUrgentRec", language)}
-            </div>
-          ) : (
-            dynamicRecommendations.map((rec, idx) => {
-              const prioConfig = priorityConfig[rec.priority];
-              return (
-                <motion.div
-                  key={rec.id}
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.9 + idx * 0.05 }}
-                  className="p-4 rounded-lg border border-admin-border dark:border-gray-700 hover:border-sage/40 dark:hover:border-sage/60 transition-colors duration-300 flex items-start gap-4"
-                >
-                  <div className="w-8 h-8 rounded-lg bg-forest/5 dark:bg-forest/20 flex items-center justify-center flex-shrink-0 transition-colors duration-300">
-                    <Leaf className="w-4 h-4 text-forest dark:text-sand" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-3 mb-1.5 flex-wrap">
-                      <h4 className="text-sm font-semibold text-text-primary dark:text-gray-100 transition-colors duration-300">
-                        {rec.title}
-                      </h4>
-                      <span
-                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border transition-colors duration-300 ${prioConfig.color}`}
-                      >
-                        {prioConfig.label}
-                      </span>
-                    </div>
-                    <p className="text-xs text-text-secondary dark:text-gray-400 leading-relaxed mb-2 transition-colors duration-300">
-                      {rec.desc}
-                    </p>
-                    <div className="flex items-center gap-1.5 text-xs">
-                      <TrendingDown className="w-3 h-3 text-status-success" />
-                      <span className="text-status-success font-medium">
-                        {t("adminSustainability", "impactLabel", language)}{" "}
-                        {rec.expected_impact}
-                      </span>
-                    </div>
-                  </div>
-                </motion.div>
-              );
-            })
-          )}
-        </div>
-
-        <div className="mt-6 pt-4 border-t border-admin-border dark:border-gray-700 transition-colors duration-300">
-          <div className="flex items-start gap-2">
-            <Info className="w-4 h-4 text-status-info flex-shrink-0 mt-0.5" />
-            <p className="text-xs text-text-secondary dark:text-gray-400 leading-relaxed transition-colors duration-300">
-              <span className="font-semibold text-text-primary dark:text-gray-100 transition-colors duration-300">
-                {t("adminSustainability", "importantNote", language)}
-              </span>{" "}
-              {t("adminSustainability", "auditDisclaimer", language)}
-            </p>
-          </div>
         </div>
       </motion.div>
 
@@ -1038,9 +930,7 @@ const AdminSustainability = () => {
                 <div className="flex items-center gap-2 pt-3 border-t border-admin-border dark:border-gray-700 transition-colors duration-300">
                   <button
                     onClick={() => {
-                      toast.info(
-                        t("adminSustainability", "proposeToast", language),
-                      );
+                      navigate(`/admin/destinations?edit=${selectedDest.id}`);
                       setIsDetailModalOpen(false);
                     }}
                     className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-forest dark:bg-sand text-white dark:text-forest-deep text-sm font-semibold hover:bg-forest-deep dark:hover:bg-sand-light transition-colors duration-300"

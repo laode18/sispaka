@@ -69,7 +69,6 @@ def get_message_stats(
 
 # ============================================
 # 3. EXPORT MESSAGES TO CSV (ADMIN ONLY) 🔒
-# ⚠️ PENTING: HARUS BERADA DI ATAS /{message_id} AGAR TIDAK TERBACA SEBAGAI PARAMETER
 # ============================================
 @router.get(
     "/export",
@@ -95,7 +94,7 @@ def export_messages(
     
     writer.writerow([
         "ID", "Nama", "Email", "Telepon", "Kategori", "Subjek", 
-        "Pesan", "Status", "Balasan Admin", "Tanggal Dibuat"
+        "Pesan", "Status", "Balasan Admin", "Dikirim via Email", "Tanggal Dibuat"
     ])
     
     for m in messages:
@@ -109,6 +108,7 @@ def export_messages(
             m.message.replace('\n', ' | '),
             m.status,
             (m.reply_content or "").replace('\n', ' | '),
+            "Ya" if getattr(m, 'reply_sent_via_email', False) else "Tidak",
             m.created_at.strftime("%Y-%m-%d %H:%M:%S") if m.created_at else ""
         ])
     
@@ -174,12 +174,18 @@ def reply_to_message(
     
     email_sent = False
     if data.send_email:
+        # ✅ PERBAIKAN: Simpan hasil boolean dari fungsi email ke variabel
         email_sent = send_contact_reply_email(
             to_email=message.email,
             visitor_name=message.name,
             original_subject=message.subject,
             reply_content=data.reply_content
         )
+    
+    # ✅ PERBAIKAN: Simpan status pengiriman email ke database
+    # Pastikan kolom 'reply_sent_via_email' sudah ditambahkan di model ContactMessage
+    if hasattr(message, 'reply_sent_via_email'):
+        message.reply_sent_via_email = email_sent
     
     db.commit()
     db.refresh(message)

@@ -198,7 +198,8 @@ const VisitorCheckin = () => {
         return newLocations;
       });
 
-      toast.success(`📍 ${t("checkin", "scanOk", language)}`);
+      toast.success(`📍 ${t("checkin", "scanOk", language)} ${locName}`);
+
       setManualCode("");
       setManualMode(false);
     } catch (error) {

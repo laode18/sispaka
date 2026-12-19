@@ -272,6 +272,9 @@ export const translations = {
     },
   },
 
+  // ==========================================
+  // FOOTER
+  // ==========================================
   footer: {
     description: {
       id: "Sistem Pendukung Keputusan Pariwisata Berkelanjutan Berbasis Artificial Intelligence. Melestarikan warisan budaya melalui teknologi dan pengelolaan yang cerdas.",
@@ -324,6 +327,9 @@ export const translations = {
     },
   },
 
+  // ==========================================
+  // TOPBAR & NOTIFIKASI
+  // ==========================================
   topbar: {
     searchPlaceholder: {
       id: "Cari menu atau data...",
@@ -908,6 +914,13 @@ export const translations = {
       ja: "場所",
     },
     tip: { id: "Tips", en: "Tip", zh: "提示", ar: "نصيحة", ja: "ヒント" },
+    currentWeather: {
+      id: "Cuaca Saat Ini",
+      en: "Current Weather",
+      zh: "当前天气",
+      ar: "الطقس الحالي",
+      ja: "現在の天気",
+    },
   },
 
   destinationCard: {
@@ -1002,6 +1015,20 @@ export const translations = {
       ja: "再読み込み",
     },
     fallbackDesc: {
+      id: "Destinasi dengan pengalaman wisata yang berkesan.",
+      en: "A destination offering a memorable travel experience.",
+      zh: "提供难忘旅游体验的目的地。",
+      ar: "وجهة تقدم تجربة سياحية لا تُنسى.",
+      ja: "思い出に残る観光体験を提供する目的地。",
+    },
+    description: {
+      id: "Dipilih dari rating tertinggi, jumlah kunjungan, dan durasi wisata yang nyaman.",
+      en: "Selected by highest rating, visit count, and comfortable duration.",
+      zh: "根据最高评分、访问次数和舒适游玩时长精选。",
+      ar: "تم الاختيار بناءً على أعلى تقييم وعدد الزيارات والمدة المريحة.",
+      ja: "高評価、訪問数、快適な滞在時間に基づいて選出。",
+    },
+    defaultDesc: {
       id: "Destinasi dengan pengalaman wisata yang berkesan.",
       en: "A destination offering a memorable travel experience.",
       zh: "提供难忘旅游体验的目的地。",
@@ -1264,6 +1291,13 @@ export const translations = {
       zh: "查看来源",
       ar: "عرض المصدر",
       ja: "ソースを表示",
+    },
+    galleryTitle: {
+      id: "Galeri Destinasi",
+      en: "Destination Gallery",
+      zh: "目的地画廊",
+      ar: "معرض الوجهة",
+      ja: "目的地ギャラリー",
     },
   },
 
@@ -2827,6 +2861,168 @@ export const translations = {
       ar: "فشل تعطيل الوجهة.",
       ja: "目的地の非公開化に失敗しました。",
     },
+    nameWarn: {
+      id: "Nama wajib diisi.",
+      en: "Name is required.",
+      zh: "名称为必填项。",
+      ar: "الاسم مطلوب.",
+      ja: "名前は必須です。",
+    },
+    galleryAddSuccess: {
+      id: "Foto galeri berhasil ditambahkan!",
+      en: "Gallery photo added!",
+      zh: "画廊照片已添加！",
+      ar: "تمت إضافة صورة المعرض!",
+      ja: "ギャラリー写真が追加されました！",
+    },
+    galleryAddFail: {
+      id: "Gagal menambahkan foto galeri.",
+      en: "Failed to add gallery photo.",
+      zh: "添加画廊照片失败。",
+      ar: "فشل إضافة صورة المعرض.",
+      ja: "ギャラリー写真の追加に失敗しました。",
+    },
+    nameDescWarn: {
+      id: "Nama dan deskripsi destinasi wajib diisi!",
+      en: "Name and description are required!",
+      zh: "名称和描述为必填项！",
+      ar: "الاسم والوصف مطلوبان!",
+      ja: "名前と説明は必須です！",
+    },
+    descLabel: {
+      id: "Deskripsi Destinasi *",
+      en: "Destination Description *",
+      zh: "目的地描述 *",
+      ar: "وصف الوجهة *",
+      ja: "目的地の説明 *",
+    },
+    descPlaceholder: {
+      id: "Deskripsi singkat tentang destinasi ini...",
+      en: "Brief description of this destination...",
+      zh: "关于此目的地的简短描述...",
+      ar: "وصف موجز لهذه الوجهة...",
+      ja: "この目的地の簡単な説明...",
+    },
+    galleryLabel: {
+      id: "Galeri Destinasi",
+      en: "Destination Gallery",
+      zh: "目的地画廊",
+      ar: "معرض الوجهة",
+      ja: "目的地ギャラリー",
+    },
+    add: { id: "Tambah", en: "Add", zh: "添加", ar: "إضافة", ja: "追加" },
+    uploading: {
+      id: "Mengunggah...",
+      en: "Uploading...",
+      zh: "上传中...",
+      ar: "جارٍ الرفع...",
+      ja: "アップロード中...",
+    },
+    reopenDestTitle: {
+      id: "Buka Kembali Destinasi?",
+      en: "Reopen Destination?",
+      zh: "重新开放目的地？",
+      ar: "إعادة فتح الوجهة؟",
+      ja: "目的地を再開しますか？",
+    },
+    closeDestTitle: {
+      id: "Tutup Destinasi?",
+      en: "Close Destination?",
+      zh: "关闭目的地？",
+      ar: "إغلاق الوجهة؟",
+      ja: "目的地を閉鎖しますか？",
+    },
+    yesReopen: {
+      id: "Ya, Buka Kembali",
+      en: "Yes, Reopen",
+      zh: "是的，重新开放",
+      ar: "نعم، إعادة الفتح",
+      ja: "はい、再開する",
+    },
+    yesClose: {
+      id: "Ya, Tutup",
+      en: "Yes, Close",
+      zh: "是的，关闭",
+      ar: "نعم، إغلاق",
+      ja: "はい、閉鎖する",
+    },
+    reopenDestDesc: {
+      id: "Apakah Anda yakin ingin membuka kembali destinasi ini agar dapat dilihat oleh publik?",
+      en: "Are you sure you want to reopen this destination so it can be seen by the public?",
+      zh: "您确定要重新开放此目的地以便公众查看吗？",
+      ar: "هل أنت متأكد من رغبتك في إعادة فتح هذه الوجهة ليتمكن الجمهور من رؤيتها؟",
+      ja: "この目的地を一般公開するために再開してもよろしいですか？",
+    },
+    closeDestDesc: {
+      id: "Apakah Anda yakin ingin menutup destinasi ini? Data tidak akan dihapus, hanya disembunyikan dari publik dan dapat dibuka kembali kapan saja.",
+      en: "Are you sure you want to close this destination? Data will not be deleted, only hidden from the public and can be reopened at any time.",
+      zh: "您确定要关闭此目的地吗？数据不会被删除，只会对公众隐藏，并且可以随时重新开放。",
+      ar: "هل أنت متأكد من رغبتك في إغلاق هذه الوجهة؟ لن يتم حذف البيانات، سيتم إخفاؤها فقط عن الجمهور ويمكن إعادة فتحها في أي وقت.",
+      ja: "この目的地を閉鎖してもよろしいですか？データは削除されず、一般から非表示になるだけで、いつでも再開できます。",
+    },
+    hardDeleteTitle: {
+      id: "Hapus Permanen?",
+      en: "Permanent Delete?",
+      zh: "永久删除？",
+      ar: "حذف نهائي؟",
+      ja: "完全に削除しますか？",
+    },
+    yesHardDelete: {
+      id: "Ya, Hapus Permanen",
+      en: "Yes, Permanent Delete",
+      zh: "是的，永久删除",
+      ar: "نعم، حذف نهائي",
+      ja: "はい、完全に削除する",
+    },
+    hardDeleteDesc: {
+      id: "Tindakan ini akan menghapus secara permanen destinasi dari database. Data yang dihapus tidak dapat dikembalikan.",
+      en: "This action will permanently delete the destination from the database. Deleted data cannot be recovered.",
+      zh: "此操作将从数据库中永久删除目的地。删除的数据无法恢复。",
+      ar: "سيؤدي هذا الإجراء إلى حذف الوجهة نهائيًا من قاعدة البيانات. لا يمكن استعادة البيانات المحذوفة.",
+      ja: "この操作により、データベースから目的地が完全に削除されます。削除されたデータは復元できません。",
+    },
+    hardDeleteHint: {
+      id: 'Gunakan fitur "Tutup" jika Anda hanya ingin menyembunyikan destinasi sementara dari publik.',
+      en: 'Use the "Close" feature if you only want to temporarily hide the destination from the public.',
+      zh: "如果您只想暂时对公众隐藏目的地，请使用“关闭”功能。",
+      ar: 'استخدم ميزة "إغلاق" إذا كنت ترغب فقط في إخفاء الوجهة مؤقتًا عن الجمهور.',
+      ja: "一時的に一般から非表示にしたい場合は、「閉鎖」機能を使用してください。",
+    },
+    galleryUploadSuccess: {
+      id: "Foto galeri berhasil ditambahkan!",
+      en: "Gallery photos added successfully!",
+      zh: "画廊照片添加成功！",
+      ar: "تمت إضافة صور المعرض بنجاح!",
+      ja: "ギャラリーの写真が正常に追加されました！",
+    },
+    galleryUploadFail: {
+      id: "Gagal mengunggah foto galeri.",
+      en: "Failed to upload gallery photos.",
+      zh: "上传画廊照片失败。",
+      ar: "فشل في رفع صور المعرض.",
+      ja: "ギャラリーの写真のアップロードに失敗しました。",
+    },
+    galleryDeleteConfirm: {
+      id: "Hapus foto ini dari galeri?",
+      en: "Delete this photo from the gallery?",
+      zh: "从画廊中删除此照片？",
+      ar: "حذف هذه الصورة من المعرض؟",
+      ja: "この写真をギャラリーから削除しますか？",
+    },
+    galleryDeleteSuccess: {
+      id: "Foto berhasil dihapus.",
+      en: "Photo deleted successfully.",
+      zh: "照片删除成功。",
+      ar: "تم حذف الصورة بنجاح.",
+      ja: "写真が正常に削除されました。",
+    },
+    galleryDeleteFail: {
+      id: "Gagal menghapus foto.",
+      en: "Failed to delete photo.",
+      zh: "删除照片失败。",
+      ar: "فشل في حذف الصورة.",
+      ja: "写真の削除に失敗しました。",
+    },
   },
 
   // ==========================================
@@ -3179,6 +3375,28 @@ export const translations = {
       ar: "فشل التنزيل من الخادم، يتم استخدام البديل...",
       ja: "サーバーからのダウンロードに失敗。フォールバックを使用中...",
     },
+    loadFail: {
+      id: "Gagal memuat data QR Code.",
+      en: "Failed to load QR Code data.",
+      zh: "加载二维码数据失败。",
+      ar: "فشل تحميل بيانات رمز QR.",
+      ja: "QRコードデータの読み込みに失敗しました。",
+    },
+    showing: {
+      id: "Menampilkan",
+      en: "Showing",
+      zh: "显示",
+      ar: "عرض",
+      ja: "表示中",
+    },
+    of: { id: "dari", en: "of", zh: "共", ar: "من", ja: "/" },
+    statusLabel: {
+      id: "Status",
+      en: "Status",
+      zh: "状态",
+      ar: "الحالة",
+      ja: "ステータス",
+    },
   },
 
   // ==========================================
@@ -3385,6 +3603,55 @@ export const translations = {
       ja: "礼拝所",
     },
     other: { id: "Lainnya", en: "Other", zh: "其他", ar: "أخرى", ja: "その他" },
+    loadFail: {
+      id: "Gagal memuat data fasilitas.",
+      en: "Failed to load facility data.",
+      zh: "加载设施数据失败。",
+      ar: "فشل تحميل بيانات المرافق.",
+      ja: "施設データの読み込みに失敗しました。",
+    },
+    statusActive: {
+      id: "Aktif",
+      en: "Active",
+      zh: "开放中",
+      ar: "نشط",
+      ja: "有効",
+    },
+    statusMaintenance: {
+      id: "Perawatan",
+      en: "Maintenance",
+      zh: "维护中",
+      ar: "صيانة",
+      ja: "メンテナンス",
+    },
+    statusClosed: {
+      id: "Tutup",
+      en: "Closed",
+      zh: "关闭",
+      ar: "مغلق",
+      ja: "閉鎖",
+    },
+    saving: {
+      id: "Menyimpan...",
+      en: "Saving...",
+      zh: "保存中...",
+      ar: "جارٍ الحفظ...",
+      ja: "保存中...",
+    },
+    conditionNotesLabel: {
+      id: "Catatan Kondisi",
+      en: "Condition Notes",
+      zh: "状况说明",
+      ar: "ملاحظات الحالة",
+      ja: "状態メモ",
+    },
+    conditionNotesPlaceholder: {
+      id: "Contoh: Perlu perbaikan atap, cat luntur, dll.",
+      en: "Example: Needs roof repair, faded paint, etc.",
+      zh: "例如：需要修理屋顶、油漆褪色等。",
+      ar: "مثال: يحتاج إلى إصلاح السقف، طلاء باهت، إلخ.",
+      ja: "例：屋根の修理が必要、塗装が色あせた、など。",
+    },
   },
 
   // ==========================================
@@ -3786,6 +4053,7 @@ export const translations = {
       ar: "فشل تنزيل التقرير.",
       ja: "レポートのダウンロードに失敗しました。",
     },
+    minutesShort: { id: "mnt", en: "min", zh: "分", ar: "د", ja: "分" },
   },
 
   // ==========================================
@@ -4128,6 +4396,13 @@ export const translations = {
       ar: "فشل تحميل بيانات التحليلات.",
       ja: "分析データの読み込みに失敗しました。",
     },
+    noData: {
+      id: "Belum ada data",
+      en: "No data yet",
+      zh: "暂无数据",
+      ar: "لا توجد بيانات بعد",
+      ja: "まだデータがありません",
+    },
   },
 
   // ==========================================
@@ -4422,6 +4697,21 @@ export const translations = {
       ar: "فشل تحميل بيانات التوقعات.",
       ja: "サーバーから予測データを読み込めませんでした。",
     },
+    dataPoints: {
+      id: "Data Points",
+      en: "Data Points",
+      zh: "数据点",
+      ar: "نقاط البيانات",
+      ja: "データポイント",
+    },
+    actual: { id: "Aktual", en: "Actual", zh: "实际", ar: "فعلي", ja: "実績" },
+    predictedAI: {
+      id: "Prediksi AI",
+      en: "AI Prediction",
+      zh: "AI预测",
+      ar: "توقع AI",
+      ja: "AI予測",
+    },
   },
 
   // ==========================================
@@ -4659,6 +4949,20 @@ export const translations = {
       zh: "数据收集",
       ar: "جمع البيانات",
       ja: "データ収集",
+    },
+    redirectFacility: {
+      id: "Mengarahkan ke halaman pengelolaan fasilitas untuk menerapkan rekomendasi ini...",
+      en: "Redirecting to facility management page to apply this recommendation...",
+      zh: "正在重定向到设施管理页面以应用此建议...",
+      ar: "جارٍ التوجيه إلى صفحة إدارة المرافق لتطبيق هذه التوصية...",
+      ja: "この推奨事項を適用するために施設管理ページにリダイレクトしています...",
+    },
+    redirectDest: {
+      id: "Mengarahkan ke halaman pengelolaan destinasi untuk menerapkan rekomendasi ini...",
+      en: "Redirecting to destination management page to apply this recommendation...",
+      zh: "正在重定向到目的地管理页面以应用此建议...",
+      ar: "جارٍ التوجيه إلى صفحة إدارة الوجهات لتطبيق هذه التوصية...",
+      ja: "この推奨事項を適用するために目的地管理ページにリダイレクトしています...",
     },
   },
 
@@ -5753,6 +6057,14 @@ export const translations = {
       ar: "جارٍ فتح نافذة الطباعة...",
       ja: "印刷ダイアログを開いています...",
     },
+    showing: {
+      id: "Menampilkan",
+      en: "Showing",
+      zh: "显示",
+      ar: "عرض",
+      ja: "表示中",
+    },
+    of: { id: "dari", en: "of", zh: "共", ar: "من", ja: "/" },
   },
 
   // ==========================================
@@ -6174,13 +6486,6 @@ export const translations = {
       ar: "فشل إعادة تدريب نموذج AI.",
       ja: "AIモデルの再学習に失敗しました。",
     },
-    currPassRequired: {
-      id: "Masukkan password saat ini untuk mengubah password.",
-      en: "Enter current password to change password.",
-      zh: "请输入当前密码以修改密码。",
-      ar: "أدخل كلمة المرور الحالية لتغييرها.",
-      ja: "パスワードを変更するには現在のパスワードを入力してください。",
-    },
   },
 
   // ==========================================
@@ -6364,6 +6669,48 @@ export const translations = {
       zh: "昨天",
       ar: "أمس",
       ja: "昨日",
+    },
+    deleteConfirm: {
+      id: "Hapus data ini?",
+      en: "Delete this data?",
+      zh: "删除此数据？",
+      ar: "حذف هذه البيانات؟",
+      ja: "このデータを削除しますか？",
+    },
+    prev: {
+      id: "Sebelumnya",
+      en: "Previous",
+      zh: "上一页",
+      ar: "السابق",
+      ja: "前へ",
+    },
+    next: {
+      id: "Selanjutnya",
+      en: "Next",
+      zh: "下一页",
+      ar: "التالي",
+      ja: "次へ",
+    },
+    visits: {
+      id: "kunjungan",
+      en: "visits",
+      zh: "访问",
+      ar: "زيارات",
+      ja: "訪問",
+    },
+    errorLoading: {
+      id: "Gagal memuat data.",
+      en: "Failed to load data.",
+      zh: "加载数据失败。",
+      ar: "فشل تحميل البيانات.",
+      ja: "データの読み込みに失敗しました。",
+    },
+    reload: {
+      id: "Muat ulang",
+      en: "Reload",
+      zh: "重新加载",
+      ar: "إعادة التحميل",
+      ja: "再読み込み",
     },
   },
 
@@ -6570,6 +6917,13 @@ export const translations = {
       zh: "保存中...",
       ar: "جارٍ الحفظ...",
       ja: "保存中...",
+    },
+    activeStatus: {
+      id: "Aktif",
+      en: "Active",
+      zh: "启用",
+      ar: "نشط",
+      ja: "有効",
     },
   },
 };

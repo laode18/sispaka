@@ -59,7 +59,7 @@ async def create_guideline(
     title: str = Form(...),
     description: str = Form(...),
     icon: str = Form("Award"),
-    destination_id: Optional[int] = Form(None),
+    destination_id: Optional[str] = Form(None), # ✅ Diubah ke str untuk menangani string kosong ""
     source_link: Optional[str] = Form(None),
     order_index: int = Form(0),
     is_active: bool = Form(True),
@@ -68,11 +68,16 @@ async def create_guideline(
     current_user: User = Depends(get_current_user)
 ):
     """Endpoint admin untuk membuat guideline baru dengan upload gambar opsional."""
-    # Validasi destination_id jika diisi
-    if destination_id:
-        dest = db.query(Destination).filter(Destination.id == destination_id).first()
-        if not dest:
-            raise HTTPException(status_code=404, detail="Destination not found")
+    # ✅ Parse destination_id secara manual agar tidak error 422 saat kosong
+    parsed_dest_id = None
+    if destination_id and destination_id.strip():
+        try:
+            parsed_dest_id = int(destination_id)
+            dest = db.query(Destination).filter(Destination.id == parsed_dest_id).first()
+            if not dest:
+                raise HTTPException(status_code=404, detail="Destination not found")
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Invalid destination_id format")
     
     image_url = None
     if image and image.filename:
@@ -82,7 +87,7 @@ async def create_guideline(
             raise HTTPException(status_code=500, detail=f"Gagal menyimpan gambar: {str(e)}")
     
     new_guideline = SiteGuideline(
-        destination_id=destination_id,
+        destination_id=parsed_dest_id,
         guideline_type=guideline_type,
         title=title,
         description=description,
@@ -107,7 +112,7 @@ async def update_guideline(
     source_link: Optional[str] = Form(None),
     order_index: Optional[int] = Form(None),
     is_active: Optional[bool] = Form(None),
-    destination_id: Optional[int] = Form(None),
+    destination_id: Optional[str] = Form(None), # ✅ Diubah ke str untuk menangani string kosong ""
     image: Optional[UploadFile] = File(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
@@ -117,14 +122,19 @@ async def update_guideline(
     if not guideline:
         raise HTTPException(status_code=404, detail="Guideline not found")
     
-    # Validasi destination_id jika diisi
-    if destination_id is not None and destination_id != "":
-        dest = db.query(Destination).filter(Destination.id == destination_id).first()
-        if not dest:
-            raise HTTPException(status_code=404, detail="Destination not found")
-        guideline.destination_id = destination_id
-    elif destination_id == "":
-        guideline.destination_id = None
+    # ✅ Parse destination_id secara manual
+    if destination_id is not None:
+        if destination_id.strip():
+            try:
+                parsed_dest_id = int(destination_id)
+                dest = db.query(Destination).filter(Destination.id == parsed_dest_id).first()
+                if not dest:
+                    raise HTTPException(status_code=404, detail="Destination not found")
+                guideline.destination_id = parsed_dest_id
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid destination_id format")
+        else:
+            guideline.destination_id = None
     
     # Update field teks (hanya jika dikirim)
     if title is not None:

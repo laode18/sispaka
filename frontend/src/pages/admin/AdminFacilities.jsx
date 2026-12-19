@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Search,
   Plus,
@@ -35,6 +35,7 @@ const AdminFacilities = () => {
     name: "",
     type: "toilet",
     location_description: "",
+    condition_notes: "",
     latitude: "",
     longitude: "",
     status: "active",
@@ -61,6 +62,7 @@ const AdminFacilities = () => {
       name: "",
       type: "toilet",
       location_description: "",
+      condition_notes: "",
       latitude: "",
       longitude: "",
       status: "active",
@@ -68,17 +70,25 @@ const AdminFacilities = () => {
     setEditId(null);
   };
 
+  const handleEdit = (item) => {
+    setEditId(item.id);
+    setFormData({
+      name: item.name,
+      type: item.type,
+      location_description: item.location_description || "",
+      condition_notes: item.condition_notes || "",
+      latitude: item.latitude,
+      longitude: item.longitude,
+      status: item.status,
+    });
+    setIsModalOpen(true);
+  };
+
   const handleSubmit = async () => {
     if (!formData.name.trim())
-      return toast.error(
-        t("adminFacilities", "nameWarn", language) ||
-          "Nama fasilitas wajib diisi.",
-      );
+      return toast.error(t("adminFacilities", "nameCoordsWarn", language));
     if (!formData.latitude || !formData.longitude)
-      return toast.error(
-        t("adminFacilities", "coordsWarn", language) ||
-          "Silakan pilih lokasi di peta terlebih dahulu.",
-      );
+      return toast.error(t("adminFacilities", "nameCoordsWarn", language));
 
     setIsSubmitting(true);
     try {
@@ -87,7 +97,6 @@ const AdminFacilities = () => {
         latitude: parseFloat(formData.latitude),
         longitude: parseFloat(formData.longitude),
       };
-
       if (editId) {
         await adminAPI.updateFacility(editId, payload);
         toast.success(t("adminFacilities", "updateOk", language));
@@ -95,7 +104,6 @@ const AdminFacilities = () => {
         await adminAPI.createFacility(payload);
         toast.success(t("adminFacilities", "createOk", language));
       }
-
       setIsModalOpen(false);
       resetForm();
       fetchFacilities();
@@ -107,19 +115,6 @@ const AdminFacilities = () => {
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const handleEdit = (item) => {
-    setEditId(item.id);
-    setFormData({
-      name: item.name,
-      type: item.type,
-      location_description: item.location_description || "",
-      latitude: item.latitude,
-      longitude: item.longitude,
-      status: item.status,
-    });
-    setIsModalOpen(true);
   };
 
   const handleDelete = async (id) => {
@@ -312,7 +307,6 @@ const AdminFacilities = () => {
         )}
       </div>
 
-      {/* Modal Form dengan MapPicker */}
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
@@ -345,7 +339,6 @@ const AdminFacilities = () => {
               placeholder={t("adminFacilities", "namePlaceholder", language)}
             />
           </div>
-
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-1.5 transition-colors duration-300">
@@ -388,7 +381,6 @@ const AdminFacilities = () => {
               </select>
             </div>
           </div>
-
           <div>
             <label className="block text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-1.5 transition-colors duration-300">
               {t("adminFacilities", "locDescLabel", language)}
@@ -404,6 +396,25 @@ const AdminFacilities = () => {
               }
               className="w-full px-3.5 py-2.5 bg-admin-bg dark:bg-gray-700 border border-admin-border dark:border-gray-600 rounded-lg text-sm text-text-primary dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-forest/20 dark:focus:ring-sand/20 focus:border-forest dark:focus:border-sand transition-all duration-300"
               placeholder={t("adminFacilities", "locDescPlaceholder", language)}
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider mb-1.5 transition-colors duration-300">
+              {t("adminFacilities", "conditionNotesLabel", language) ||
+                "Catatan Kondisi"}
+            </label>
+            <textarea
+              rows="2"
+              value={formData.condition_notes}
+              onChange={(e) =>
+                setFormData({ ...formData, condition_notes: e.target.value })
+              }
+              className="w-full px-3.5 py-2.5 bg-admin-bg dark:bg-gray-700 border border-admin-border dark:border-gray-600 rounded-lg text-sm text-text-primary dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-forest/20 dark:focus:ring-sand/20 focus:border-forest dark:focus:border-sand transition-all duration-300 resize-none"
+              placeholder={
+                t("adminFacilities", "conditionNotesPlaceholder", language) ||
+                "Contoh: Perlu perbaikan atap, cat luntur, dll."
+              }
             />
           </div>
 

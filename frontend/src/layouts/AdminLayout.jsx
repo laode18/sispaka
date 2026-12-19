@@ -32,6 +32,8 @@ const AdminLayout = () => {
       return t("nav", "adminSustainability", language);
     if (path.includes("reports")) return t("nav", "adminReports", language);
     if (path.includes("content")) return t("nav", "adminContent", language);
+    if (path.includes("guidelines"))
+      return t("adminGuidelines", "title", language);
     if (path.includes("settings")) return t("nav", "adminSettings", language);
     return t("nav", "adminPanel", language);
   };

@@ -1,11 +1,12 @@
-from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, status, Query # ✅ Tambahkan Query
+import os
+from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, status
 from sqlalchemy.orm import Session
-from sqlalchemy import func, outerjoin
+from sqlalchemy import func
 from typing import Optional, List
 
 from app.core.database import get_db
 from app.core.security import get_current_user
-from app.models.database_models import Destination, DestinationGallery, User, VisitorFeedback, VisitorActivity
+from app.models.database_models import Destination, DestinationGallery, DestinationQRCode, VisitorActivity, VisitorFeedback, VisitorSession, User
 from app.schemas.destination_schemas import DestinationResponse
 from app.utils.file_handler import save_upload_file
 
@@ -21,50 +22,35 @@ router = APIRouter()
     summary="🌐 Lihat semua destinasi (Publik - Tanpa Login)"
 )
 def get_all_destinations(
-    include_all: bool = Query(False, description="Jika True, sertakan destinasi dengan status maintenance/closed"),
+    include_all: bool = False,
     db: Session = Depends(get_db)
 ):
-    """
-    Endpoint untuk menampilkan daftar destinasi wisata.
-    - Publik: include_all=False (default) -> Hanya 'active'
-    - Admin: include_all=True -> Semua status
-    """
     query = db.query(Destination)
-    
-    # Jika tidak diminta semua, filter hanya yang active
     if not include_all:
         query = query.filter(Destination.status == "active")
-        
     return query.all()
 
 
 # ============================================
-# 2. REKOMENDASI DESTINASI TERBAIK (PUBLIK) 🌐
+# 2. REKOMENDASI DESTINASI TERBAIK (PUBLIK)
 # ============================================
 @router.get(
     "/recommendations", 
     tags=["Destinations"],
-    summary="🌐 Lihat rekomendasi destinasi terbaik berdasarkan algoritma (Publik)"
+    summary="🌐 Lihat rekomendasi destinasi terbaik berdasarkan algoritma"
 )
 def get_top_recommendations(db: Session = Depends(get_db)):
-    """
-    Mengurutkan destinasi berdasarkan algoritma rekomendasi:
-    Score = (Rating Norm * 0.4) + (Kunjungan Norm * 0.3) + (Durasi Norm * 0.3)
-    """
-    # 1. Subquery untuk statistik aktivitas (kunjungan & durasi)
     activity_stats = db.query(
         VisitorActivity.destination_id,
         func.count(VisitorActivity.id).label('visit_count'),
         func.avg(VisitorActivity.duration_minutes).label('avg_duration')
     ).group_by(VisitorActivity.destination_id).subquery()
 
-    # 2. Subquery untuk statistik rating
     feedback_stats = db.query(
         VisitorFeedback.destination_id,
         func.avg(VisitorFeedback.rating).label('avg_rating')
     ).group_by(VisitorFeedback.destination_id).subquery()
 
-    # 3. Query utama: Join Destination dengan statistik
     results = db.query(
         Destination,
         func.coalesce(activity_stats.c.visit_count, 0).label('visit_count'),
@@ -79,23 +65,19 @@ def get_top_recommendations(db: Session = Depends(get_db)):
     if not results:
         return []
 
-    # 4. Cari nilai maksimal untuk normalisasi (Konversi ke float agar aman)
     max_visits = max([float(r.visit_count) for r in results]) or 1.0
     max_duration = max([float(r.avg_duration) for r in results]) or 1.0
 
     scored_results = []
     for r in results:
-        # Konversi eksplisit ke float untuk mencegah TypeError (Decimal / float)
         visit_count = float(r.visit_count) if r.visit_count is not None else 0.0
         avg_duration = float(r.avg_duration) if r.avg_duration is not None else 0.0
         avg_rating = float(r.avg_rating) if r.avg_rating is not None else 0.0
 
-        # Normalisasi ke skala 0-100
         norm_rating = (avg_rating / 5.0) * 100
         norm_visits = (visit_count / max_visits) * 100
         norm_duration = (avg_duration / max_duration) * 100
         
-        # Hitung Skor Akhir dengan Bobot
         score = (norm_rating * 0.4) + (norm_visits * 0.3) + (norm_duration * 0.3)
         
         scored_results.append({
@@ -109,9 +91,7 @@ def get_top_recommendations(db: Session = Depends(get_db)):
             "recommendation_score": round(score, 1)
         })
     
-    # 5. Urutkan berdasarkan skor tertinggi dan ambil Top 3
     scored_results.sort(key=lambda x: x["recommendation_score"], reverse=True)
-    
     return scored_results[:3]
 
 
@@ -122,7 +102,7 @@ def get_top_recommendations(db: Session = Depends(get_db)):
     "/{destination_id}",
     response_model=DestinationResponse,
     tags=["Destinations"],
-    summary="🌐 Lihat detail destinasi (Publik - Tanpa Login)"
+    summary="🌐 Lihat detail destinasi"
 )
 def get_destination_detail(destination_id: int, db: Session = Depends(get_db)):
     dest = db.query(Destination).filter(Destination.id == destination_id).first()
@@ -182,6 +162,7 @@ async def create_destination(
     longitude: Optional[float] = Form(None),
     facilities: Optional[str] = Form(None),
     estimated_duration: Optional[int] = Form(None),
+    status: str = Form("active"),
     image: Optional[UploadFile] = File(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
@@ -199,7 +180,7 @@ async def create_destination(
         facilities=facilities,
         estimated_duration=estimated_duration,
         image_url=image_url,
-        status="active"
+        status=status
     )
     db.add(new_dest)
     db.commit()
@@ -224,7 +205,7 @@ async def update_destination(
     latitude: Optional[float] = Form(None),
     longitude: Optional[float] = Form(None),
     facilities: Optional[str] = Form(None),
-    estimated_duration: Optional[int] = Form(None),
+    estimated_duration: Optional[str] = Form(None),
     status: Optional[str] = Form(None),
     image: Optional[UploadFile] = File(None),
     db: Session = Depends(get_db),
@@ -234,14 +215,23 @@ async def update_destination(
     if not dest:
         raise HTTPException(status_code=404, detail="Destinasi tidak ditemukan")
     
-    if name: dest.name = name
-    if description: dest.description = description
-    if history_info: dest.history_info = history_info
+    if name is not None: dest.name = name
+    if description is not None: dest.description = description
+    if history_info is not None: dest.history_info = history_info
     if latitude is not None: dest.latitude = latitude
     if longitude is not None: dest.longitude = longitude
-    if facilities: dest.facilities = facilities
-    if estimated_duration: dest.estimated_duration = estimated_duration
-    if status: dest.status = status
+    if facilities is not None: dest.facilities = facilities
+    
+    # ✅ PERBAIKAN 1: Validasi integer dengan try/except untuk mencegah crash
+    if estimated_duration is not None and str(estimated_duration).strip() != "":
+        try:
+            dest.estimated_duration = int(estimated_duration)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="estimated_duration harus berupa angka bulat yang valid.")
+    elif str(estimated_duration).strip() == "":
+        dest.estimated_duration = None
+        
+    if status is not None: dest.status = status
     
     if image:
         dest.image_url = save_upload_file(image, "destinations")
@@ -252,14 +242,14 @@ async def update_destination(
 
 
 # ============================================
-# 7. DELETE DESTINATION (ADMIN ONLY)
+# 7. SOFT DELETE: CLOSE DESTINATION (ADMIN ONLY)
 # ============================================
-@router.delete(
-    "/{destination_id}",
+@router.patch(
+    "/{destination_id}/close",
     tags=["Destinations"],
-    summary="🔒 Nonaktifkan destinasi (Admin Only)"
+    summary="🔒 Tutup/Nonaktifkan destinasi (Soft Delete)"
 )
-def delete_destination(
+def close_destination(
     destination_id: int,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
@@ -270,22 +260,19 @@ def delete_destination(
     
     dest.status = "closed"
     db.commit()
-    return {"message": f"Destinasi '{dest.name}' berhasil dinonaktifkan"}
+    return {"message": f"Destinasi '{dest.name}' berhasil dinonaktifkan (Status: Closed)"}
 
 
 # ============================================
-# 8. ADD TO GALLERY (ADMIN ONLY)
+# 8. HARD DELETE: PERMANENTLY REMOVE (ADMIN ONLY)
 # ============================================
-@router.post(
-    "/{destination_id}/gallery",
+@router.delete(
+    "/{destination_id}",
     tags=["Destinations"],
-    summary="🔒 Tambah foto ke galeri destinasi (Admin Only)"
+    summary="🔒 Hapus destinasi secara permanen (Hard Delete)"
 )
-async def add_to_gallery(
+def delete_destination(
     destination_id: int,
-    image: UploadFile = File(...),
-    caption: Optional[str] = Form(None),
-    is_featured: bool = Form(False),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -293,6 +280,53 @@ async def add_to_gallery(
     if not dest:
         raise HTTPException(status_code=404, detail="Destinasi tidak ditemukan")
     
+    # Hapus permanen dari database
+    db.delete(dest)
+    db.commit()
+    return {"message": f"Destinasi '{dest.name}' berhasil dihapus secara permanen dari database."}
+
+
+# ============================================
+# 9. DESTINATION GALLERIES MANAGEMENT (ADMIN ONLY) 🔒
+# ============================================
+# ✅ PERBAIKAN 2: Import duplikat di tengah file telah dihapus dan dipindahkan ke atas
+
+@router.get("/{destination_id}/galleries", tags=["Destinations"])
+def get_destination_galleries(
+    destination_id: int,
+    db: Session = Depends(get_db)
+):
+    """Mengambil semua gambar galeri untuk destinasi tertentu."""
+    galleries = db.query(DestinationGallery).filter(
+        DestinationGallery.destination_id == destination_id
+    ).order_by(DestinationGallery.is_featured.desc(), DestinationGallery.id.asc()).all()
+    
+    return [
+        {
+            "id": g.id,
+            "destination_id": g.destination_id,
+            "image_url": g.image_url,
+            "caption": g.caption,
+            "is_featured": g.is_featured
+        }
+        for g in galleries
+    ]
+
+@router.post("/{destination_id}/gallery", tags=["Destinations"])
+async def add_destination_gallery(
+    destination_id: int,
+    image: UploadFile = File(...),
+    caption: Optional[str] = Form(None),
+    is_featured: bool = Form(False),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Menambahkan gambar baru ke galeri destinasi."""
+    dest = db.query(Destination).filter(Destination.id == destination_id).first()
+    if not dest:
+        raise HTTPException(status_code=404, detail="Destination not found")
+    
+    # Simpan file gambar ke folder uploads/galleries
     image_url = save_upload_file(image, "galleries")
     
     new_gallery = DestinationGallery(
@@ -306,6 +340,41 @@ async def add_to_gallery(
     db.refresh(new_gallery)
     
     return {
-        "message": "✅ Gambar berhasil ditambahkan ke galeri",
-        "data": new_gallery
+        "message": "Gallery image added successfully",
+        "data": {
+            "id": new_gallery.id,
+            "image_url": new_gallery.image_url,
+            "caption": new_gallery.caption,
+            "is_featured": new_gallery.is_featured
+        }
     }
+
+@router.delete("/gallery/{gallery_id}", tags=["Destinations"])
+def delete_destination_gallery(
+    gallery_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Menghapus gambar dari galeri destinasi."""
+    gallery = db.query(DestinationGallery).filter(DestinationGallery.id == gallery_id).first()
+    if not gallery:
+        raise HTTPException(status_code=404, detail="Gallery image not found")
+    
+    # ✅ PERBAIKAN 3: Hapus file fisik gambar jika ada
+    if gallery.image_url:
+        try:
+            # Hapus leading slash untuk membuat path relatif (misal: "uploads/galleries/filename.jpg")
+            relative_path = gallery.image_url.lstrip('/')
+            # Gabungkan dengan direktori kerja saat ini untuk mendapatkan path absolut
+            file_path = os.path.join(os.getcwd(), relative_path)
+            
+            if os.path.exists(file_path):
+                os.remove(file_path)
+        except Exception as e:
+            # Log error tapi tetap lanjut hapus dari database agar proses tidak macet
+            print(f"Warning: Gagal menghapus file fisik {gallery.image_url}: {e}")
+    
+    db.delete(gallery)
+    db.commit()
+    
+    return {"message": "Gallery image deleted successfully"}

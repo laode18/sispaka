@@ -644,6 +644,7 @@ const AdminMessages = () => {
         <div className="flex items-center justify-end gap-1 mt-1 mr-1">
           <CheckCheck className="w-3 h-3 text-status-success" />
           <span className="text-[10px] text-text-secondary dark:text-gray-400 transition-colors duration-300">
+            {/* ✅ PERBAIKAN: Mengecek field reply_sent_via_email dari backend */}
             {message.reply_sent_via_email
               ? t("adminMessages", "sentEmail", language)
               : t("adminMessages", "savedSystem", language)}

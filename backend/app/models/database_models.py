@@ -112,6 +112,7 @@ class ContactMessage(Base):
     status = Column(Enum('unread', 'read', 'replied'), default='unread')
     reply_content = Column(Text)
     replied_at = Column(DateTime(timezone=True), nullable=True)
+    reply_sent_via_email = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 

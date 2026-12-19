@@ -139,22 +139,35 @@ const AdminVisits = () => {
 
       ws.current.onopen = () =>
         console.log(`✅ Terhubung ke WebSocket Real-time Tracking di ${wsUrl}`);
+
       ws.current.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
-          if (data.type === "VISITOR_MOVED") {
-            setVisits((prevVisits) =>
-              prevVisits.map((visit) =>
+          if (
+            data.type === "VISITOR_MOVED" ||
+            data.type === "VISITOR_CHECKED_IN"
+          ) {
+            setVisits((prevVisits) => {
+              const exists = prevVisits.some(
+                (v) => v.session_token === data.session_token,
+              );
+              if (!exists) {
+                fetchVisits(false);
+                return prevVisits;
+              }
+              // Update lokasi jika visitor sudah ada di list
+              return prevVisits.map((visit) =>
                 visit.session_token === data.session_token
                   ? { ...visit, current_location: data.destination_name }
                   : visit,
-              ),
-            );
+              );
+            });
           }
         } catch (err) {
           console.warn("Gagal memproses pesan WebSocket:", err);
         }
       };
+
       ws.current.onerror = (error) =>
         console.warn("⚠️ WebSocket error:", error);
       ws.current.onclose = () => console.log("ℹ️ Koneksi WebSocket ditutup.");

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Brain,
@@ -26,6 +27,7 @@ import { t } from "../../locales/translations";
 
 const AdminRecommendations = () => {
   const { language } = useAppSettings();
+  const navigate = useNavigate();
   const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState(30);
@@ -64,7 +66,9 @@ const AdminRecommendations = () => {
         filterPriority === "all" || rec.priority === filterPriority;
       const matchSearch =
         rec.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        rec.destination_name.toLowerCase().includes(searchTerm.toLowerCase());
+        (rec.destination_name || "")
+          .toLowerCase()
+          .includes(searchTerm.toLowerCase());
       return matchCategory && matchPriority && matchSearch;
     });
   }, [recommendations, filterCategory, filterPriority, searchTerm]);
@@ -78,9 +82,19 @@ const AdminRecommendations = () => {
   }, [recommendations]);
 
   const handleApplyRecommendation = (rec) => {
-    toast.info(
-      `${t("adminRecommendations", "appliedToastPrefix", language)} "${rec.title}" ${t("adminRecommendations", "appliedToastSuffix", language)}`,
-    );
+    if (rec.category === "facility_check") {
+      navigate("/admin/facilities");
+      toast.info(
+        t("adminRecommendations", "redirectFacility", language) ||
+          "Mengarahkan ke halaman pengelolaan fasilitas untuk menerapkan rekomendasi ini...",
+      );
+    } else {
+      navigate("/admin/destinations");
+      toast.info(
+        t("adminRecommendations", "redirectDest", language) ||
+          "Mengarahkan ke halaman pengelolaan destinasi untuk menerapkan rekomendasi ini...",
+      );
+    }
   };
 
   const getCategoryConfig = (cat) => {
@@ -218,11 +232,7 @@ const AdminRecommendations = () => {
               <button
                 key={tab.value}
                 onClick={() => setPeriod(tab.value)}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
-                  period === tab.value
-                    ? "bg-forest dark:bg-sand text-white dark:text-forest-deep shadow-soft"
-                    : "text-text-secondary dark:text-gray-400 hover:text-text-primary dark:hover:text-gray-100 hover:bg-white dark:hover:bg-gray-600"
-                }`}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${period === tab.value ? "bg-forest dark:bg-sand text-white dark:text-forest-deep shadow-soft" : "text-text-secondary dark:text-gray-400 hover:text-text-primary dark:hover:text-gray-100 hover:bg-white dark:hover:bg-gray-600"}`}
               >
                 {tab.label}
               </button>
@@ -344,7 +354,7 @@ const AdminRecommendations = () => {
                         <div className="flex items-center gap-2 text-xs text-text-secondary dark:text-gray-400 transition-colors duration-300">
                           <MapPin className="w-3 h-3" />
                           <span className="truncate">
-                            {rec.destination_name}
+                            {rec.destination_name || "Umum"}
                           </span>
                         </div>
                       </div>
@@ -393,7 +403,7 @@ const AdminRecommendations = () => {
                       onClick={() => handleApplyRecommendation(rec)}
                       className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-forest dark:bg-sand text-white dark:text-forest-deep text-xs font-semibold hover:bg-forest-deep dark:hover:bg-sand-light transition-colors duration-300"
                     >
-                      <CheckCircle className="w-3.5 h-3.5" />{" "}
+                      <CheckCircle className="w-3.5 h-3.5" />
                       {t("adminRecommendations", "applyBtn", language)}
                     </button>
                   </div>

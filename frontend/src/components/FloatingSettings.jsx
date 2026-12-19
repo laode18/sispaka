@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Settings, Globe, Sun, Moon, X, Check } from "lucide-react";
-import { useAppSettings } from "../context/AppSettingsContext"; // ✅ Pastikan path ini sesuai
+import { useAppSettings } from "../context/AppSettingsContext";
 import { t } from "../locales/translations";
 import { toast } from "react-toastify";
 
@@ -11,7 +11,7 @@ const FloatingSettings = () => {
   const panelRef = useRef(null);
   const buttonRef = useRef(null);
 
-  const { language, setLanguage, currentLanguage, languages, theme, setTheme } =
+  const { language, setLanguage, languages, theme, setTheme } =
     useAppSettings();
 
   // Close on outside click

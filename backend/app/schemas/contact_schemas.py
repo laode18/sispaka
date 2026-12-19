@@ -34,11 +34,13 @@ class ContactMessageResponse(BaseModel):
     status: str
     reply_content: Optional[str] = None
     replied_at: Optional[datetime] = None
+    reply_sent_via_email: Optional[bool] = False 
     created_at: datetime
+    updated_at: Optional[datetime] = None
     
     class Config:
         from_attributes = True
 
 class ReplyMessage(BaseModel):
     reply_content: str
-    send_email: bool = True  # Jika True, kirim email. Jika False, hanya simpan.
+    send_email: bool = True

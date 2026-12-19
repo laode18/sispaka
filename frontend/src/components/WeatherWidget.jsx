@@ -12,7 +12,7 @@ import {
   MapPin,
 } from "lucide-react";
 import { visitorAPI } from "../services/api";
-import { useAppSettings } from "../context/AppSettingsContext"; // ✅ BARU
+import { useAppSettings } from "../context/AppSettingsContext";
 import { t } from "../locales/translations";
 
 const WeatherWidget = ({ variant = "large" }) => {

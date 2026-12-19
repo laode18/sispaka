@@ -116,7 +116,13 @@ const AdminGuidelines = () => {
       payload.append("order_index", formData.order_index);
       payload.append("is_active", formData.is_active);
       payload.append("source_link", formData.source_link || "");
-      payload.append("destination_id", formData.destination_id || "");
+
+      if (
+        formData.destination_id &&
+        formData.destination_id.toString().trim() !== ""
+      ) {
+        payload.append("destination_id", formData.destination_id);
+      }
 
       if (formData.image) {
         payload.append("image", formData.image);
@@ -477,6 +483,25 @@ const AdminGuidelines = () => {
               placeholder={t("adminGuidelines", "scopePlaceholder", language)}
               className="w-full px-3.5 py-2.5 bg-admin-bg dark:bg-gray-700 border border-admin-border dark:border-gray-600 rounded-lg text-sm text-text-primary dark:text-gray-100"
             />
+          </div>
+
+          {/* ✅ BARU: Toggle Status Aktif */}
+          <div className="flex items-center gap-3 pt-2">
+            <input
+              type="checkbox"
+              id="is_active"
+              checked={formData.is_active}
+              onChange={(e) =>
+                setFormData({ ...formData, is_active: e.target.checked })
+              }
+              className="w-4 h-4 text-forest border-admin-border dark:border-gray-600 rounded focus:ring-forest/20 dark:bg-gray-700"
+            />
+            <label
+              htmlFor="is_active"
+              className="text-sm font-medium text-text-primary dark:text-gray-100 cursor-pointer"
+            >
+              {t("adminGuidelines", "activeStatus", language)}
+            </label>
           </div>
         </form>
       </Modal>

@@ -26,6 +26,7 @@ import {
   Check,
   CheckCheck,
   Trash2,
+  Award, // ✅ PERBAIKAN: Menambahkan import Award
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { adminAPI } from "../../services/api";
@@ -172,6 +173,12 @@ const AdminTopbar = ({ onMenuClick, title }) => {
       path: "/admin/content",
       category: t("topbar", "catNav", language),
       icon: <Settings className="w-4 h-4" />,
+    },
+    {
+      label: t("adminGuidelines", "title", language),
+      path: "/admin/guidelines",
+      category: t("topbar", "catNav", language),
+      icon: <Award className="w-4 h-4" />,
     },
     {
       label: t("nav", "adminSettings", language),
