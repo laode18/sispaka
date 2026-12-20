@@ -30,10 +30,10 @@ import WeatherWidget from "../components/WeatherWidget";
 import RecommendationSection from "../components/RecommendationSection";
 import { getFullImageUrl } from "../utils/helpers";
 
-const HERO_IMAGE = "/images/hero.jpg";
-const ABOUT_IMAGE = "/images/about.jpg";
-const FALLBACK_IMAGE = "/images/fallback.jpg";
-const DEFAULT_ACHIEVEMENT_IMAGE = "/images/achievement.jpg";
+const HERO_IMAGE = "/images/hero.jpeg";
+const ABOUT_IMAGE = "/images/about.jpeg";
+const FALLBACK_IMAGE = "/images/fallback.jpeg";
+const DEFAULT_ACHIEVEMENT_IMAGE = "/images/achievement.png";
 
 const handleImageError = (e) => {
   e.currentTarget.onerror = null;
