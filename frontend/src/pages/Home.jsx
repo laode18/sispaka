@@ -30,13 +30,10 @@ import WeatherWidget from "../components/WeatherWidget";
 import RecommendationSection from "../components/RecommendationSection";
 import { getFullImageUrl } from "../utils/helpers";
 
-const HERO_IMAGE =
-  "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?q=80&w=2000&auto=format&fit=crop";
-const ABOUT_IMAGE =
-  "https://images.unsplash.com/photo-1518182170546-0766bc6f9213?q=80&w=1000&auto=format&fit=crop";
-const FALLBACK_IMAGE = "https://picsum.photos/seed/sispata-heritage/1920/1080";
-const DEFAULT_ACHIEVEMENT_IMAGE =
-  "https://images.unsplash.com/photo-1567427017947-678e2cbec655?q=800&auto=format&fit=crop";
+const HERO_IMAGE = "/images/hero.jpg";
+const ABOUT_IMAGE = "/images/about.jpg";
+const FALLBACK_IMAGE = "/images/fallback.jpg";
+const DEFAULT_ACHIEVEMENT_IMAGE = "/images/achievement.jpg";
 
 const handleImageError = (e) => {
   e.currentTarget.onerror = null;
