@@ -158,3 +158,56 @@ html {
     color: #000000 !important;
   }
 }
+
+
+/* Global toast notifications: consistent spacing, readable content, and responsive stacking */
+.Toastify__toast-container {
+  width: min(420px, calc(100vw - 2rem));
+  padding: 0;
+  z-index: 9999;
+}
+
+.Toastify__toast {
+  min-height: 64px;
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+  backdrop-filter: blur(12px);
+}
+
+.Toastify__toast-body {
+  padding: 4px 6px;
+  font-family: Inter, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.Toastify__toast-icon {
+  width: 20px;
+  margin-inline-end: 10px;
+}
+
+.Toastify__close-button {
+  align-self: center;
+  opacity: 0.8;
+}
+
+.Toastify__progress-bar {
+  height: 3px;
+}
+
+@media (max-width: 480px) {
+  .Toastify__toast-container {
+    top: 12px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+
+  .Toastify__toast {
+    margin-bottom: 8px;
+    border-radius: 12px;
+  }
+}

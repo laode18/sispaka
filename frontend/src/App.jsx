@@ -82,9 +82,16 @@ const ThemedToastContainer = () => {
   return (
     <ToastContainer
       position="top-right"
-      autoClose={3000}
+      autoClose={3500}
+      limit={5}
+      newestOnTop
+      stacked
+      closeOnClick
+      pauseOnHover
+      pauseOnFocusLoss
+      draggable
       theme={theme === "dark" ? "dark" : "colored"}
-      toastClassName="font-sans text-sm"
+      toastClassName="sispaka-toast font-sans text-sm"
     />
   );
 };
