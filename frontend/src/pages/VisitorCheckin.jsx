@@ -26,6 +26,7 @@ const VisitorCheckin = () => {
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState("");
   const html5QrCodeRef = useRef(null);
+  const processingRef = useRef(false);
   const navigate = useNavigate();
 
   const [sessionData, setSessionData] = useState(null);
@@ -64,11 +65,15 @@ const VisitorCheckin = () => {
   }, [manualMode]);
 
   const startScanner = async () => {
+    if (manualMode || html5QrCodeRef.current) return;
+
+    const scanner = new Html5Qrcode("qr-reader-container");
+    html5QrCodeRef.current = scanner;
+
     try {
       setScanError("");
       setScanning(false);
-      html5QrCodeRef.current = new Html5Qrcode("qr-reader-container");
-      await html5QrCodeRef.current.start(
+      await scanner.start(
         { facingMode: "environment" },
         { fps: 10, qrbox: { width: 250, height: 250 } },
         onScanSuccess,
@@ -76,26 +81,41 @@ const VisitorCheckin = () => {
       );
       setScanning(true);
     } catch (err) {
+      html5QrCodeRef.current = null;
+      try {
+        await scanner.clear();
+      } catch {
+        // Scanner may not have initialized; keep the camera error visible.
+      }
       setScanError(t("checkin", "cameraErr", language));
       setScanning(false);
     }
   };
 
   const stopScanner = async () => {
-    if (html5QrCodeRef.current && scanning) {
-      try {
-        await html5QrCodeRef.current.stop();
-        await html5QrCodeRef.current.clear();
-      } catch (err) {
-      } finally {
-        html5QrCodeRef.current = null;
-        setScanning(false);
-      }
+    const scanner = html5QrCodeRef.current;
+    if (!scanner) return;
+
+    html5QrCodeRef.current = null;
+    try {
+      await scanner.stop();
+    } catch {
+      // The scanner may already be stopped or still initializing.
+    }
+
+    try {
+      await scanner.clear();
+    } catch {
+      // Clearing is best-effort when the scanner did not fully start.
+    } finally {
+      setScanning(false);
     }
   };
 
   const onScanSuccess = async (decodedText) => {
-    if (processing) return;
+    // A ref lock prevents rapid camera callbacks from starting duplicate requests.
+    if (processingRef.current) return;
+    processingRef.current = true;
     setProcessing(true);
     await stopScanner();
 
@@ -146,8 +166,9 @@ const VisitorCheckin = () => {
         error.response?.data?.detail || t("checkin", "processFail", language),
       );
     } finally {
+      processingRef.current = false;
       setProcessing(false);
-      setTimeout(() => startScanner(), 1500);
+      if (!manualMode) setTimeout(() => startScanner(), 1500);
     }
   };
 
@@ -155,7 +176,9 @@ const VisitorCheckin = () => {
     e.preventDefault();
     if (!manualCode.trim())
       return toast.error(t("checkin", "enterCodeWarn", language));
+    if (processingRef.current) return;
 
+    processingRef.current = true;
     setProcessing(true);
     try {
       const hasSession = sessionStorage.getItem("visitor_session_token");
@@ -207,6 +230,7 @@ const VisitorCheckin = () => {
         error.response?.data?.detail || t("checkin", "processFail", language),
       );
     } finally {
+      processingRef.current = false;
       setProcessing(false);
     }
   };
@@ -219,6 +243,10 @@ const VisitorCheckin = () => {
   };
 
   const confirmCheckout = async () => {
+    if (processingRef.current) return;
+    processingRef.current = true;
+    setProcessing(true);
+
     try {
       const lastDest = [...scannedLocations]
         .reverse()
@@ -254,6 +282,9 @@ const VisitorCheckin = () => {
       toast.error(
         error.response?.data?.detail || t("checkin", "checkoutFail", language),
       );
+    } finally {
+      processingRef.current = false;
+      setProcessing(false);
     }
   };
 
